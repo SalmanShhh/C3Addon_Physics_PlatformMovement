@@ -1,28 +1,28 @@
 export const config = {
-  listName: "Set driven move",
-  displayText: "Set driven move ({0}, {1}) for {2}s",
-  description: "Temporarily drives the character at the given velocity, suppressing movement input for the duration. Use for dashes, knockback, launch pads, or any externally driven movement. Gravity, wall slide, and max fall speed still apply.",
+  listName: "Dash",
+  displayText: "{my}: Dash at ({0}, {1}) for {2} seconds",
+  description: "Move at a set speed for a short time, ignoring controls. Use for dashes, knockback and launch pads.",
   params: [
     {
       id: "vx",
-      name: "Vector X",
-      desc: "Horizontal driven velocity in px/s (positive = right, negative = left). Use for dashes or sideways knockback.",
+      name: "X",
+      desc: "Horizontal speed, in pixels per second. Negative is left. Can be faster than Max speed.",
       type: "number",
-      initialValue: "0",
+      initialValue: "600",
     },
     {
       id: "vy",
-      name: "Vector Y",
-      desc: "Vertical driven velocity in px/s (positive = down, negative = up). Use for launches or upward knockback.",
+      name: "Y",
+      desc: "Vertical speed at the start, in pixels per second. Negative is up.",
       type: "number",
       initialValue: "0",
     },
     {
       id: "duration",
       name: "Duration",
-      desc: "How long in seconds to suppress movement input.",
+      desc: "How long the dash lasts, in seconds.",
       type: "number",
-      initialValue: "0.3",
+      initialValue: "0.2",
     },
   ],
 };

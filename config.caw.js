@@ -14,7 +14,7 @@ export const minConstructVersion = undefined;
 export const author = "SalmanShh";
 export const website = "https://www.construct.net";
 export const documentation = "https://www.construct.net";
-export const description = "Physics-based platformer movement — run, jump, wall-slide, and interact using the built-in Physics behavior.";
+export const description = "Platform movement for Physics objects: run, jump, wall jump and push things around. Add it together with the Physics behavior.";
 export const category = ADDON_CATEGORY.MOVEMENTS;
 
 export const hasDomside = false;
@@ -40,8 +40,9 @@ export const files = {
 export const aceCategories = {
   Movement: "Movement",
   Jumping: "Jumping",
-  Conditions: "Conditions",
-  Configuration: "Configuration",
+  Surfaces: "Floor and walls",
+  Settings: "Settings",
+  Deprecated: "Deprecated",
 };
 
 export const info = {
@@ -72,147 +73,170 @@ export const info = {
 };
 
 export const properties = [
-  // Runtime reads these by position (_getInitProperties); keep the index
-  // map in src/runtime/instance.js in sync. Projects store values by id,
-  // so reordering here is safe for existing projects.
-  {
-    type: PROPERTY_TYPE.CHECK,
-    id: "debugMode",
-    name: "Debug Mode",
-    desc: "Print contact classification and velocity state to the browser console each tick.",
-    options: { initialValue: false },
-  },
+  // The first rows match the built-in Platform behavior: same names, order and feel.
+  // Projects store values by id, so rows can move but an id must never change.
+  // src/runtime/instance.js looks values up by id.
+  // Do not add PROPERTY_TYPE.GROUP rows: behaviors do not support them, and the
+  // editor crashes as soon as an object with this behavior is selected.
   {
     type: PROPERTY_TYPE.FLOAT,
     id: "maxSpeed",
-    name: "Max Speed",
-    desc: "Maximum horizontal movement speed in px/s.",
-    options: { initialValue: 200 },
+    name: "Max speed",
+    desc: "The fastest running speed, in pixels per second.",
+    options: { initialValue: 330, minValue: 0 },
   },
   {
     type: PROPERTY_TYPE.FLOAT,
     id: "acceleration",
     name: "Acceleration",
-    desc: "Rate at which horizontal velocity increases toward Max Speed (px/s²).",
-    options: { initialValue: 1500 },
+    desc: "How quickly the character speeds up, in pixels per second per second.",
+    options: { initialValue: 1500, minValue: 0 },
   },
   {
     type: PROPERTY_TYPE.FLOAT,
     id: "deceleration",
     name: "Deceleration",
-    desc: "Rate at which horizontal velocity decreases to zero when no input is given (px/s²).",
-    options: { initialValue: 1500 },
+    desc: "How quickly the character stops, in pixels per second per second. Use a low value for slippery ice.",
+    options: { initialValue: 1500, minValue: 0 },
   },
   {
     type: PROPERTY_TYPE.FLOAT,
     id: "jumpStrength",
-    name: "Jump Strength",
-    desc: "Upward impulse magnitude applied when a jump executes (px/s).",
-    options: { initialValue: 600 },
+    name: "Jump strength",
+    desc: "How fast the character leaves the floor when jumping, in pixels per second. Higher jumps higher.",
+    options: { initialValue: 650, minValue: 0 },
   },
   {
     type: PROPERTY_TYPE.FLOAT,
     id: "gravity",
     name: "Gravity",
-    desc: "Additional downward acceleration (px/s²) applied per tick on top of Physics world gravity.",
-    options: { initialValue: 0 },
-  },
-  {
-    type: PROPERTY_TYPE.FLOAT,
-    id: "maxFallSpeed",
-    name: "Max Fall Speed",
-    desc: "Terminal velocity clamp (px/s downward).",
+    desc: "The character's own gravity, in pixels per second per second. It is added to the Physics world gravity, which is 500 unless you change it.",
     options: { initialValue: 1000 },
   },
   {
     type: PROPERTY_TYPE.FLOAT,
-    id: "slopeTolerance",
-    name: "Slope Tolerance",
-    desc: "Contact classification threshold as a fraction of half-height below center to count as floor.",
-    options: { initialValue: 0.35 },
-  },
-  {
-    type: PROPERTY_TYPE.FLOAT,
-    id: "coyoteTime",
-    name: "Coyote Time",
-    desc: "Seconds after leaving a floor edge during which a jump is still allowed.",
-    options: { initialValue: 0.1 },
-  },
-  {
-    type: PROPERTY_TYPE.FLOAT,
-    id: "wallCoyoteTime",
-    name: "Wall Coyote Time",
-    desc: "Seconds after leaving a wall during which a wall jump is still allowed. Mirrors floor coyote time for walls. Set to 0 to disable.",
-    options: { initialValue: 0 },
-  },
-  {
-    type: PROPERTY_TYPE.FLOAT,
-    id: "jumpBuffer",
-    name: "Jump Buffer",
-    desc: "Seconds a jump input is remembered before landing.",
-    options: { initialValue: 0.1 },
+    id: "maxFallSpeed",
+    name: "Max fall speed",
+    desc: "The fastest falling speed, in pixels per second.",
+    options: { initialValue: 1000, minValue: 0 },
   },
   {
     type: PROPERTY_TYPE.INTEGER,
     id: "maxJumps",
-    name: "Max Jumps",
-    desc: "Total jumps allowed per airborne period. 1 = single jump, 2 = double jump.",
-    options: { initialValue: 1 },
+    name: "Max jumps",
+    desc: "How many jumps are allowed before landing. 1 is a normal jump, 2 a double jump, 3 a triple jump.",
+    options: { initialValue: 1, minValue: 0 },
   },
   {
     type: PROPERTY_TYPE.CHECK,
-    id: "wallSlide",
-    name: "Wall Slide",
-    desc: "Clamp fall speed to Wall Slide Speed when pressing into a wall while airborne.",
-    options: { initialValue: false },
-  },
-  {
-    type: PROPERTY_TYPE.FLOAT,
-    id: "wallSlideSpeed",
-    name: "Wall Slide Speed",
-    desc: "Maximum downward speed (px/s) while wall sliding.",
-    options: { initialValue: 80 },
-  },
-  {
-    type: PROPERTY_TYPE.CHECK,
-    id: "wallJump",
-    name: "Wall Jump",
-    desc: "Allow jumping off a wall.",
-    options: { initialValue: false },
-  },
-  {
-    type: PROPERTY_TYPE.FLOAT,
-    id: "wallJumpStrength",
-    name: "Wall Jump Strength",
-    desc: "Horizontal impulse component of a wall jump.",
-    options: { initialValue: 450 },
-  },
-  {
-    type: PROPERTY_TYPE.FLOAT,
-    id: "wallJumpLock",
-    name: "Wall Jump Input Lock",
-    desc: "Seconds after a wall jump during which input toward that wall is ignored, so the jump carries away from the wall. 0 = no lock.",
-    options: { initialValue: 0.15 },
-  },
-  {
-    type: PROPERTY_TYPE.CHECK,
-    id: "variableJumpHeight",
-    name: "Variable Jump Height",
-    desc: "Hold the jump button for a higher jump, release it early for a shorter one.",
+    id: "defaultControls",
+    name: "Default controls",
+    desc: "Move with the left and right arrow keys and jump with the up arrow. Untick it for enemies, touch or your own keys, and use the Simulate control action. Always off for characters moved by Platformer Navigation Graph.",
     options: { initialValue: true },
-  },
-  {
-    type: PROPERTY_TYPE.FLOAT,
-    id: "jumpReleaseDamping",
-    name: "Jump Release Damping",
-    desc: "Percentage (0–100) of upward velocity retained when the jump button is released early. 50 = keep half speed; 0 = instant cut; 100 = no variable height effect.",
-    options: { initialValue: 50 },
   },
   {
     type: PROPERTY_TYPE.CHECK,
     id: "enabled",
     name: "Enabled",
-    desc: "Whether the behavior is initially active. Disable to start with movement off, then enable it with the Set enabled action.",
+    desc: "Whether the behavior is on when the layout starts.",
     options: { initialValue: true },
+  },
+  {
+    type: PROPERTY_TYPE.CHECK,
+    id: "variableJumpHeight",
+    name: "Variable jump height",
+    desc: "Hold jump for a high jump, tap it for a short one.",
+    options: { initialValue: true },
+  },
+  {
+    type: PROPERTY_TYPE.FLOAT,
+    id: "jumpReleaseDamping",
+    name: "Short jump (%)",
+    desc: "How much upward speed is kept when jump is let go early. Lower makes a tap jump shorter.",
+    options: { initialValue: 50, minValue: 0 },
+  },
+  {
+    type: PROPERTY_TYPE.FLOAT,
+    id: "coyoteTime",
+    name: "Coyote time",
+    desc: "How long after walking off a ledge the character can still jump, in seconds. 0 turns it off.",
+    options: { initialValue: 0.1, minValue: 0 },
+  },
+  {
+    type: PROPERTY_TYPE.FLOAT,
+    id: "jumpBuffer",
+    name: "Jump buffer",
+    desc: "How early jump can be pressed before landing, in seconds. 0 turns it off.",
+    options: { initialValue: 0.1, minValue: 0 },
+  },
+  {
+    type: PROPERTY_TYPE.CHECK,
+    id: "wallSlide",
+    name: "Wall slide",
+    desc: "Slide slowly down a wall while pressing towards it.",
+    options: { initialValue: false },
+  },
+  {
+    type: PROPERTY_TYPE.FLOAT,
+    id: "wallSlideSpeed",
+    name: "Wall slide speed",
+    desc: "The fastest speed while sliding down a wall, in pixels per second.",
+    options: { initialValue: 80, minValue: 0 },
+  },
+  {
+    type: PROPERTY_TYPE.CHECK,
+    id: "wallJump",
+    name: "Wall jump",
+    desc: "Allow jumping off walls.",
+    options: { initialValue: false },
+  },
+  {
+    type: PROPERTY_TYPE.FLOAT,
+    id: "wallJumpStrength",
+    name: "Wall jump push",
+    desc: "How fast a wall jump pushes away from the wall, in pixels per second.",
+    options: { initialValue: 450, minValue: 0 },
+  },
+  {
+    type: PROPERTY_TYPE.FLOAT,
+    id: "wallJumpLock",
+    name: "Wall jump lock",
+    desc: "How long after a wall jump the control towards the wall is ignored, in seconds. This stops the character climbing one wall.",
+    options: { initialValue: 0.15, minValue: 0 },
+  },
+  {
+    type: PROPERTY_TYPE.FLOAT,
+    id: "wallCoyoteTime",
+    name: "Wall coyote time",
+    desc: "How long after leaving a wall the character can still wall jump, in seconds. 0 turns it off.",
+    options: { initialValue: 0, minValue: 0 },
+  },
+  {
+    type: PROPERTY_TYPE.CHECK,
+    id: "setupPhysics",
+    name: "Set up Physics",
+    desc: "Sets the Physics behavior up for a character when the layout starts: Prevent rotation on, Friction 0 and Elasticity 0.",
+    options: { initialValue: true },
+  },
+  {
+    type: PROPERTY_TYPE.CHECK,
+    id: "slideOnSlopes",
+    name: "Slide on slopes",
+    desc: "Slide down solid slopes, and walk up them more slowly. Untick to stand still and walk at full speed, like Platform.",
+    options: { initialValue: false },
+  },
+  {
+    type: PROPERTY_TYPE.FLOAT,
+    id: "slopeTolerance",
+    name: "Slope tolerance",
+    desc: "How steep the ground can be and still count as floor, from 0 to 1.",
+    options: { initialValue: 0.35, minValue: 0 },
+  },
+  {
+    type: PROPERTY_TYPE.CHECK,
+    id: "debugMode",
+    name: "Debug mode",
+    desc: "Write what the behavior is doing to the browser console every tick.",
+    options: { initialValue: false },
   },
 ];

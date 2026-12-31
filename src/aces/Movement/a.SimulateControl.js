@@ -1,12 +1,12 @@
 export const config = {
   listName: "Simulate control",
-  displayText: "Simulate {0}",
-  description: "Simulate one of the movement controls being held down.",
+  displayText: "{my}: Simulate {0} pressed",
+  description: "Control the character from events, e.g. for touch, gamepad, custom keys or enemies.",
   params: [
     {
       id: "control",
       name: "Control",
-      desc: "Which control to simulate. Left/Right: hold every tick while moving. Jump: press on the frame the jump button is pressed. (if 'Variable Jumping) Jump release: press on the frame the jump button is released. Stop: instantly zero velocity.",
+      desc: "The control to press. Run it every tick while the control is held, e.g. under 'Key is down'. Letting go of Jump is detected for you.",
       type: "combo",
       initialValue: "left",
       items: [

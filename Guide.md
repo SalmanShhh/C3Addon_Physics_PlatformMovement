@@ -1,6 +1,6 @@
-# Platformer Physics - Complete Guide
+# Physics Platformer - Complete Guide
 
-**Platformer Physics** is a Construct 3 behavior that replicates the full ACE surface of the built-in Platform behavior - same property names, same action signatures, same conditions and expressions - while driving all movement through the built-in **Physics** behavior. The character becomes a real rigid body: it pushes crates, rides moving platforms, reacts to explosions, and interacts with joints, all while feeling like a standard Platform-behavior character to event sheet developers. Swapping from the built-in Platform behavior to Platformer Physics requires only changing the behavior reference - no ACE rewiring.
+**Physics Platformer** is a Construct 3 behavior that replicates the full ACE surface of the built-in Platform behavior - familiar property names, actions, conditions and expressions - while driving all movement through the built-in **Physics** behavior. The character becomes a real rigid body: it pushes crates, rides moving platforms, reacts to explosions, and interacts with joints, all while feeling like a standard Platform-behavior character to event sheet developers.
 
 ---
 
@@ -25,29 +25,30 @@
 17. [Save & Load](#17-save--load)
 18. [Tips and Common Mistakes](#18-tips-and-common-mistakes)
 19. [Scripting Interface](#19-scripting-interface)
-20. [Upgrading from 1.6.x](#20-upgrading-from-16x)
+20. [Upgrading to 2.0](#20-upgrading-to-20)
+21. [Upgrading from 1.6.x](#21-upgrading-from-16x)
 
 ---
 
 ## 1. Core Concepts
 
-### The problem Platformer Physics solves
+### The problem Physics Platformer solves
 
 The built-in Platform behavior in Construct 3 uses its own internal kinematic solver. It does not interact with the Physics simulation at all. If you want your platformer character to push Physics objects, ride moving Physics platforms, get knocked back by Physics explosions, or participate in joint constraints, you must write extensive workaround events — and even then, the results are fragile and inconsistent.
 
-Platformer Physics replaces the kinematic solver with the Physics engine while preserving the exact same event sheet interface. You configure **Max Speed**, **Acceleration**, **Jump Strength**, and all the same properties you already know. You call `SimulateControl`, `SetVectorX`, `IsOnFloor`, and all the same ACEs. But under the hood, every velocity change goes through `setVelocity()` on the Physics behavior, and every floor/wall/ceiling check reads Physics contact points. The character is a real rigid body in the Physics world.
+Physics Platformer replaces the kinematic solver with the Physics engine while keeping a familiar event sheet interface. You configure **Max Speed**, **Acceleration**, **Jump Strength**, and all the same properties you already know. You call `SimulateControl`, `SetVectorX`, `IsOnFloor`, and all the same ACEs. But under the hood, every velocity change goes through `setVelocity()` on the Physics behavior, and every floor/wall/ceiling check reads Physics contact points. The character is a real rigid body in the Physics world.
 
 ---
 
 ### Key design decisions
 
-**Physics behavior is required.** The object must have both the Platformer Physics behavior and the built-in Physics behavior attached. If Physics is missing, the behavior logs a warning and disables itself.
+**Physics behavior is required.** The object must have both the Physics Platformer behavior and the built-in Physics behavior attached. If Physics is missing, the behavior logs a warning and disables itself.
 
-**Platformer Physics does not own Physics world gravity.** The `Gravity` property applies an *additional* per-instance downward acceleration on top of whatever the Physics world gravity is doing. This means you can use Physics world gravity alone, Platformer Physics gravity alone, or both combined - see §9.
+**Physics Platformer does not own Physics world gravity.** The `Gravity` property applies an *additional* per-instance downward acceleration on top of whatever the Physics world gravity is doing. This means you can use Physics world gravity alone, Physics Platformer gravity alone, or both combined - see §9.
 
-**Platformer Physics does not render anything.** Sprite animation (run, jump, fall, wall-slide frames) and horizontal flipping are the developer's responsibility. Use the `OnFacingChanged` trigger and `IsFalling`/`IsJumping` conditions to drive animation state.
+**Physics Platformer does not render anything.** Sprite animation (run, jump, fall, wall-slide frames) and horizontal flipping are the developer's responsibility. Use the **On turned around** trigger and `IsFalling`/`IsJumping` conditions to drive animation state.
 
-**Contact classification is geometric, not normal-based.** The built-in Platform behavior uses collision normals from C3's internal engine. Platformer Physics cannot access those - it classifies contacts by comparing contact point positions to the instance bounding box. See §8.
+**Contact classification is geometric, not normal-based.** The built-in Platform behavior uses collision normals from C3's internal engine. Physics Platformer cannot access those - it classifies contacts by comparing contact point positions to the instance bounding box. See §8.
 
 ---
 
@@ -55,7 +56,7 @@ Platformer Physics replaces the kinematic solver with the Physics engine while p
 
 | Concept | What it means |
 |---|---|
-| **Physics sibling** | The built-in Physics behavior on the same object. Platformer Physics accesses it directly via `this.instance.behaviors.Physics`, using C3's standard behavior key lookup. |
+| **Physics sibling** | The built-in Physics behavior on the same object. Physics Platformer accesses it directly via `this.instance.behaviors.Physics`, using C3's standard behavior key lookup. |
 | **Contact classification** | Each Physics contact point is classified as floor, ceiling, or wall based on its position relative to the center of the instance's bounding box, so any image origin and mirrored/flipped sprites work. |
 | **Acceleration model** | Horizontal speed ramps toward Max Speed by Acceleration per second, and decays toward zero by Deceleration per second - matching the built-in Platform behavior exactly. |
 | **Coyote time** | A grace window after leaving a ledge during which the character can still jump. |
@@ -64,17 +65,17 @@ Platformer Physics replaces the kinematic solver with the Physics engine while p
 
 ---
 
-### Scenarios where Platformer Physics excels
+### Scenarios where Physics Platformer excels
 
 **Classic 2D side-scroller** - Drop-in replacement for the built-in Platform behavior. The player character gains Physics interaction with tumbling barrels, swinging crates, and breakable terrain at zero extra event-sheet cost.
 
-**Metroidvania with physics puzzles** - Wall jump and double jump are unlockable upgrades. Call `SetMaxJumps(2)` and `SetWallJump(true)` when the player acquires abilities. The character simultaneously interacts with Physics puzzles as a real rigid body.
+**Metroidvania with physics puzzles** - Wall jump and double jump are unlockable upgrades. Use **Set ability** when the player acquires abilities. The character simultaneously interacts with Physics puzzles as a real rigid body.
 
-**Multiplayer brawler** - Each fighter has its own Platformer Physics instance with isolated velocity, jump count, and coyote state. Fighters can physically collide with and push each other through Physics, while each responds to its own player input via `SimulateControl`.
+**Multiplayer brawler** - Each fighter has its own Physics Platformer instance with isolated velocity, jump count, and coyote state. Fighters can physically collide with and push each other through Physics, while each responds to its own player input via `SimulateControl`.
 
 **Platformer with AI enemies** - AI controllers call `SimulateControl(Left)`, `SimulateControl(Right)`, and `SimulateControl(Jump)` every tick, identical to how the player's input feeds the behavior. No separate movement system needed.
 
-**Procedural trap room** - Explosions call `SetVectorY(-800)` to launch the character. The arc is Physics-real. Platformer Physics resumes normal control on `OnLanded`.
+**Procedural trap room** - Explosions call `SetVectorY(-800)` to launch the character. The arc is Physics-real. Physics Platformer resumes normal control on `OnLanded`.
 
 **Mobile game with touch controls** - On-screen buttons call `SimulateControl` on press/release, identical to the built-in Platform behavior's touch workflow. Default controls are disabled.
 
@@ -93,24 +94,24 @@ Create a Sprite (or any world object) for your character. Give it a Physics-comp
 Add **two** behaviors to the object:
 
 1. **Physics** (built-in)
-2. **Platformer Physics** (this addon)
+2. **Physics Platformer** (this addon)
 
-### Step 3 — Configure Physics properties
+### Step 3 — Physics properties
 
-Set these Physics behavior properties for platformer-feel:
+Nothing to change: the **Set up Physics** property is ticked by default, so when the layout starts the behavior sets **Prevent rotation** on, **Friction** to `0` and **Elasticity** to `0` on the character's own Physics behavior. Untick it if you want to control these yourself.
+
+Two Physics properties are still yours to choose:
 
 | Physics Property | Recommended Value | Why |
 |---|---|---|
-| Prevent Rotation | `Yes` | Stops the character from spinning on impact |
-| Friction | `0` | Lets Platformer Physics own horizontal velocity |
-| Linear Damping | `0` | Damping fights the acceleration model |
-| Is Bullet | `Yes` (for fast characters) | Prevents tunneling at high speed |
-| Density | `0.1 – 0.5` | Tune how much the character pushes Physics objects |
-| Is Immovable | `No` | Character must be movable for interaction to work |
+| Immovable | Off | The character must be able to move |
+| Density | `0.1 – 1` | How hard the character pushes other Physics objects. Lower the density of a crate to make it easier to push |
+
+Add **Physics** with **Immovable** ticked to the ground and walls.
 
 ### Physics setup for Wall Slide & Wall Jump
 
-Wall detection works by reading contact point positions from the Physics body. For reliable wall contacts your character needs a **tall, narrow collision shape**, ideally a rectangle or capsule that is clearly taller than it is wide. Plain boxes (the default sprite collision polygon) are fully supported: Box2D reports a box's wall contacts at its corners, and Platformer Physics tells wall corners from floor corners automatically (see §8, *Box corners*).
+Wall detection works by reading contact point positions from the Physics body. For reliable wall contacts your character needs a **tall, narrow collision shape**, ideally a rectangle or capsule that is clearly taller than it is wide. Plain boxes (the default sprite collision polygon) are fully supported: Box2D reports a box's wall contacts at its corners, and Physics Platformer tells wall corners from floor corners automatically (see §8, *Box corners*).
 
 Key Physics properties for wall abilities:
 
@@ -122,51 +123,52 @@ Key Physics properties for wall abilities:
 
 > **Collision shape tip:** A box or capsule that closely matches the visible sprite gives the cleanest wall contacts. A circle will almost never produce side contacts — wall slide and wall jump will not trigger.
 >
-> **Tiled floors:** Box2D can catch a box's bottom corner on the seam between two adjacent floor tiles, briefly stopping the character or registering a wall. Cutting a few pixels off the two bottom corners of the collision polygon (an octagon-like shape) avoids this and also helps on slopes and ledges.
+> **Tiled floors and walls:** The character moves smoothly over the seams between tiles that line up. A tile that sticks out by 1px or more still stops it. Cutting a few pixels off the two bottom corners of the collision polygon helps with those, and on slopes and ledges.
 
 ### Physics setup for Coyote Time & Jump Buffer
 
 These features are purely timer-based inside the behavior — no special Physics setup is required. However, for the coyote timer to fire correctly the Physics body must **not** be permanently contacting the floor. Check:
 
-- **Linear Damping = 0** — non-zero damping pins the body to surfaces and prevents the `OnFallenOff` trigger from firing when the character walks off a ledge
+- **Linear Damping = 0** — non-zero damping pins the body to surfaces and prevents the **On fell off ledge** trigger from firing when the character walks off a ledge
 - **Friction = 0** — friction between the character and a moving platform can cause unintended sticky contacts that keep `IsOnFloor` true after the character has left
 
 ### Physics setup for Gravity
 
-Platformer Physics applies its own downward acceleration every tick **on top of** the Physics world gravity. If you leave both at their defaults the character falls twice as fast as everything else. Pick one approach and set the other to zero:
+Physics Platformer applies its own downward acceleration every tick **on top of** the Physics world gravity. With the default settings (`Gravity` 1000, world gravity 10, which is 500 px/s²) the character falls at about 1500 px/s², which feels like the built-in Platform behavior, while other objects fall at 500 px/s². Other combinations:
 
-| Approach | PlatformerPhysics `Gravity` | Physics world gravity | Result |
+| Approach | PhysicsPlatformer `Gravity` | Physics world gravity | Result |
 |---|---|---|---|
 | Physics gravity only | `0` | `10` (default) | Character falls at same rate as all other Physics objects |
-| PlatformerPhysics gravity only | e.g. `1500` | `0` | Platformer-style gravity; other Physics objects are weightless unless they set their own |
+| PhysicsPlatformer gravity only | e.g. `1500` | `0` | Platformer-style gravity; other Physics objects are weightless unless they set their own |
 | Combined | non-zero | non-zero | Character falls faster than other objects - use for a heavy-feel character |
 
 To zero out Physics world gravity at runtime:
 ```
 Event: On start of layout
   Action: Physics -> Set world gravity to 0
-  Action: PlatformerPhysics -> Set gravity to 1500
+  Action: PhysicsPlatformer -> Set gravity to 1500
 ```
 
-### Step 4 — Configure Platformer Physics properties
+### Step 4 — Configure Physics Platformer properties
 
-Set the behavior properties in the Properties Bar (see §3 for full list). The defaults are tuned for a standard platformer feel.
+The defaults feel close to the built-in Platform behavior. See §3 for the full list.
 
-### Step 5 — First working example
+### Step 5 — Controls
+
+The arrow keys work straight away: left and right to move, up to jump. For other keys, touch or a gamepad, untick **Default controls** and use **Simulate control**:
 
 ```
-Event: Keyboard "Right arrow" is down
-  Action: PlatformerPhysics -> Simulate control "Right"
+Event: Keyboard -> A is down
+  Action: PhysicsPlatformer -> Simulate left pressed
 
-Event: Keyboard "Left arrow" is down
-  Action: PlatformerPhysics -> Simulate control "Left"
+Event: Keyboard -> D is down
+  Action: PhysicsPlatformer -> Simulate right pressed
 
-Event: Keyboard "Space" on pressed
-  Action: PlatformerPhysics -> Simulate control "Jump"
-
-Event: Keyboard "Space" on released
-  Action: PlatformerPhysics -> Simulate control "Jump release"
+Event: Keyboard -> Space is down
+  Action: PhysicsPlatformer -> Simulate jump pressed
 ```
+
+> **Example project:** `examples/Physics Platformer Examples.c3p` has one small layout per feature. `examples/Physics Platformer More Examples.c3p` has more: sprint, glide, fans, ladder, freeze, jump settings, fall damage, triggers, cutscene, respawn, switching characters, touch buttons and jumping on enemies. `examples/Physics Platformer Navigation Graph Example.c3p` shows enemies that find their own way (it also needs the Platformer Navigation Graph addon).
 
 ### Step 6 — Verify
 
@@ -178,28 +180,33 @@ Place your character sprite above a Physics-enabled static platform. Press Play.
 
 Configure these in the Properties Bar when the object is selected.
 
-| Property | Type | Default | Description |
-|---|---|---|---|
-| **Debug Mode** | Checkbox | `Off` | Print contact and velocity state to the browser console each tick. |
-| **Max Speed** | Float | `200` | Maximum horizontal movement speed in px/s. |
-| **Acceleration** | Float | `1500` | Rate at which horizontal velocity increases toward Max Speed (px/s²). |
-| **Deceleration** | Float | `1500` | Rate at which horizontal velocity decreases to zero when no input is given (px/s²). |
-| **Jump Strength** | Float | `600` | Upward impulse magnitude applied when a jump executes (px/s). |
-| **Gravity** | Float | `0` | Additional downward acceleration (px/s²) on top of Physics world gravity. |
-| **Max Fall Speed** | Float | `1000` | Terminal velocity clamp (px/s downward). |
-| **Slope Tolerance** | Float | `0.35` | Biases the wall/floor boundary toward floor classification. At 0 the algorithm has equal horizontal/vertical weight. At 0.35 a contact must be substantially more horizontal than vertical to register as a wall, preventing sloped-surface and corner contacts from spuriously triggering wall-slide or wall-jump. See §8. |
-| **Coyote Time** | Float | `0.1` | Seconds after leaving a ledge during which a jump is still allowed. |
-| **Wall Coyote Time** | Float | `0` | Seconds after leaving a wall during which a wall jump is still allowed. 0 = disabled. See §6. |
-| **Jump Buffer** | Float | `0.1` | Seconds a jump input is remembered before landing. |
-| **Max Jumps** | Integer | `1` | Total jumps per airborne period. 1 = single, 2 = double jump. |
-| **Wall Slide** | Checkbox | `Off` | Clamp fall speed when pressing into a wall while airborne. |
-| **Wall Slide Speed** | Float | `80` | Maximum downward speed (px/s) while wall sliding. |
-| **Wall Jump** | Checkbox | `Off` | Allow jumping off a wall. Pushes away from the wall horizontally. |
-| **Wall Jump Strength** | Float | `450` | Horizontal impulse of a wall jump. Vertical uses Jump Strength. |
-| **Wall Jump Input Lock** | Float | `0.15` | Seconds after a wall jump during which input toward that wall is ignored, so the jump carries away from it. 0 = no lock. |
-| **Variable Jump Height** | Checkbox | `On` | Releasing jump early dampens upward velocity for short/tall jump variation. |
-| **Jump Release Damping** | Float | `50` | Percentage (0–100) of upward velocity kept when jump is released early. 0 = instant cut, 100 = no variable height. |
-| **Enabled** | Checkbox | `On` | Whether the behavior starts active. Turn off to start with movement disabled, then use **Set enabled** to switch it on. |
+| Property | Default | Description |
+|---|---|---|
+| **Max speed** | `330` | The fastest running speed, in px/s. |
+| **Acceleration** | `1500` | How quickly the character speeds up (px/s²). |
+| **Deceleration** | `1500` | How quickly the character stops (px/s²). Use a low value for ice. |
+| **Jump strength** | `650` | How fast the character leaves the floor when jumping (px/s). |
+| **Gravity** | `1000` | The character's own gravity (px/s²), added to the Physics world gravity. See §9. |
+| **Max fall speed** | `1000` | The fastest falling speed (px/s). |
+| **Max jumps** | `1` | Jumps allowed before landing. 2 is a double jump. |
+| **Default controls** | On | Left and right arrow keys to move, up arrow to jump. Untick it for enemies, touch or your own keys. |
+| **Enabled** | On | Whether the behavior is on when the layout starts. |
+| **Variable jump height** | On | Hold jump for a high jump, tap it for a short one. |
+| **Short jump (%)** | `50` | Upward speed kept when jump is let go early. 0 stops at once, 100 turns the effect off. |
+| **Coyote time** | `0.1` | Seconds after walking off a ledge in which a jump still works. 0 turns it off. |
+| **Jump buffer** | `0.1` | Seconds a jump press is remembered before landing. 0 turns it off. |
+| **Wall slide** | Off | Slide slowly down a wall while pressing towards it. |
+| **Wall slide speed** | `80` | The fastest speed while wall sliding (px/s). |
+| **Wall jump** | Off | Allow jumping off walls. |
+| **Wall jump push** | `450` | How fast a wall jump pushes away from the wall (px/s). The height comes from Jump strength. |
+| **Wall jump lock** | `0.15` | Seconds after a wall jump in which the control towards that wall is ignored. 0 turns it off. |
+| **Wall coyote time** | `0` | Seconds after leaving a wall in which a wall jump still works. 0 turns it off. See §6. |
+| **Set up Physics** | On | Sets Prevent rotation on, Friction 0 and Elasticity 0 when the layout starts. |
+| **Slide on slopes** | Off | Slide down solid slopes, and walk up them more slowly. Off stands still and walks at full speed, like Platform. |
+| **Slope tolerance** | `0.35` | How steep the ground can be and still count as floor, from 0 to 1. See §8. |
+| **Debug mode** | Off | Write what the behavior is doing to the browser console every tick. |
+
+> The defaults are for objects you add from 2.0 on. Objects in existing projects keep their own values.
 
 ---
 
@@ -207,14 +214,14 @@ Configure these in the Properties Bar when the object is selected.
 
 ### How horizontal movement works
 
-Platformer Physics uses an **acceleration/deceleration model** identical to the built-in Platform behavior. When the player holds a direction:
+Physics Platformer uses an **acceleration/deceleration model** identical to the built-in Platform behavior. When the player holds a direction:
 
 1. The current horizontal velocity is read from the Physics behavior.
 2. It accelerates toward `inputDirection × MaxSpeed` by `Acceleration × dt` per tick.
 3. When input is released, it decelerates toward zero by `Deceleration × dt` per tick.
 4. The result is clamped to `±MaxSpeed` and written back via `setVelocity()`.
 
-This means `Acceleration = 1500` and `MaxSpeed = 200` takes `200 / 1500 ≈ 0.13 seconds` to reach full speed - matching the built-in Platform behavior exactly.
+This means `Acceleration = 1500` and `MaxSpeed = 330` takes `330 / 1500 = 0.22 seconds` to reach full speed - matching the built-in Platform behavior exactly.
 
 ### Simulate Control
 
@@ -222,16 +229,13 @@ The primary way to feed input. Works identically to the built-in Platform behavi
 
 ```
 Event: Touch "Right button" is touching
-  Action: PlatformerPhysics -> Simulate control "Right"
+  Action: PhysicsPlatformer -> Simulate right pressed
 
 Event: Touch "Left button" is touching
-  Action: PlatformerPhysics -> Simulate control "Left"
+  Action: PhysicsPlatformer -> Simulate left pressed
 
-Event: Touch "Jump button" on touched
-  Action: PlatformerPhysics -> Simulate control "Jump"
-
-Event: Touch "Jump button" on touch end
-  Action: PlatformerPhysics -> Simulate control "Jump release"
+Event: Touch "Jump button" is touching
+  Action: PhysicsPlatformer -> Simulate jump pressed
 ```
 
 Multiple `SimulateControl` calls accumulate in the same tick. Calling both `Left` and `Right` cancels out to zero horizontal input — matching the built-in behavior's cancellation model.
@@ -243,18 +247,18 @@ Use `SetVectorX` and `SetVectorY` to bypass the acceleration model entirely:
 ```
 // Dash action — instantly set horizontal velocity
 Event: Keyboard "Shift" on pressed
-  Condition: PlatformerPhysics -> Is facing right
-    Action: PlatformerPhysics -> Set vector X to 500
-  Condition: PlatformerPhysics -> Is facing right [INVERTED]
-    Action: PlatformerPhysics -> Set vector X to -500
+  Condition: PhysicsPlatformer -> Is facing right
+    Action: PhysicsPlatformer -> Set vector X to 500
+  Condition: PhysicsPlatformer -> Is facing right [INVERTED]
+    Action: PhysicsPlatformer -> Set vector X to -500
 ```
 
-To set both axes at once, use `Set vector`:
+To launch the character on both axes, use **Dash**. It holds the speed for a moment and ignores the controls:
 
 ```
 // Launch diagonally
 Event: Player -> On collision with LaunchPad
-  Action: PlatformerPhysics -> Set vector to (400, -600)
+  Action: PhysicsPlatformer -> Dash at (400, -600) for 0.3 seconds
 ```
 
 > **Warning:** `SetVectorY` can overwrite a jump impulse if called in the same tick. Avoid mixing `SetVectorY` with jump inputs on the same tick.
@@ -265,7 +269,7 @@ The `Stop` action immediately zeroes both velocity components:
 
 ```
 Event: Player -> On hit by freeze ray
-  Action: PlatformerPhysics -> Stop
+  Action: PhysicsPlatformer -> Stop
 ```
 
 ### Facing direction
@@ -273,10 +277,10 @@ Event: Player -> On hit by freeze ray
 The behavior tracks which direction the player last moved. Use this to flip sprites:
 
 ```
-Trigger: PlatformerPhysics -> On facing changed
-  Condition: PlatformerPhysics -> Is facing right
+Trigger: PhysicsPlatformer -> On turned around
+  Condition: PhysicsPlatformer -> Is facing right
     Action: Sprite -> Set mirrored to false
-  Condition: PlatformerPhysics -> Is facing right [INVERTED]
+  Condition: PhysicsPlatformer -> Is facing right [INVERTED]
     Action: Sprite -> Set mirrored to true
 ```
 
@@ -290,30 +294,29 @@ Mirroring or flipping the object is safe: contact classification measures from t
 
 ### Basic jump
 
-Feed jump input via `SimulateControl`:
+With **Default controls** ticked, the up arrow jumps. For other inputs, use **Simulate control**:
 
 ```
-Event: Gamepad button 0 on pressed
-  Action: PlatformerPhysics -> Simulate control "Jump"
-
-Event: Gamepad button 0 on released
-  Action: PlatformerPhysics -> Simulate control "Jump release"
+Event: Gamepad -> Button A is down
+  Action: PhysicsPlatformer -> Simulate jump pressed
 ```
+
+Run it for as long as the button is held. When it stops, the behavior treats the button as released, so variable jump height works too.
 
 ### Variable jump height
 
-When **Variable Jump Height** is enabled (default), releasing the jump button early dampens the upward velocity. The default damping is 50% — meaning the character keeps half its upward speed on release. This gives short hops for taps and full-height jumps for holds — essential for precision platformers.
+When **Variable jump height** is ticked (default), releasing the jump button early dampens the upward velocity. The default damping is 50% — meaning the character keeps half its upward speed on release. This gives short hops for taps and full-height jumps for holds — essential for precision platformers.
 
-You can tune the damping at runtime with `Set jump release damping`:
+You can tune this at runtime with **Set advanced setting**:
 
 ```
 // Very responsive short hops (only keep 20% of upward speed)
 Event: On start of layout
-  Action: PlatformerPhysics -> Set jump release damping to 20
+  Action: PhysicsPlatformer -> Set short jump (%) to 20
 
 // Heavier feel (keep 70% of upward speed)
 Event: On start of layout
-  Action: PlatformerPhysics -> Set jump release damping to 70
+  Action: PhysicsPlatformer -> Set short jump (%) to 70
 ```
 
 The value is a percentage (0–100). Lower values give more height control; higher values make early release less effective.
@@ -325,14 +328,14 @@ Set **Max Jumps** to `2` (or higher) in properties, or at runtime:
 ```
 // Unlock double jump when player picks up upgrade
 Event: Player -> On collision with DoubleJumpPickup
-  Action: PlatformerPhysics -> Set max jumps to 2
+  Action: PhysicsPlatformer -> Set double jump enabled: true
   Action: Destroy DoubleJumpPickup
 ```
 
-The `OnDoubleJumped` trigger fires on the second (and any subsequent) jump:
+**On jump** with **double jump** chosen fires on the second and any later jump:
 
 ```
-Trigger: PlatformerPhysics -> On double jumped
+Trigger: PhysicsPlatformer -> On jump (double jump)
   Action: Spawn "DoubleJumpEffect" at Player.X, Player.Y
 ```
 
@@ -342,26 +345,67 @@ Trigger: PlatformerPhysics -> On double jumped
 
 ```
 Event: Player -> On collision with BouncePad
-  Action: PlatformerPhysics -> Set vector Y to -800
-  Action: PlatformerPhysics -> Reset jumps
+  Action: PhysicsPlatformer -> Set vector Y to -800
+  Action: PhysicsPlatformer -> Reset jumps
   // Player can double-jump again after being launched
 ```
+
+### Slopes
+
+The character stands still on solid slopes and walks up and down them at full speed, as with Platform. This works up to about 60 degrees.
+
+For slippery hills, tick **Slide on slopes**: gravity then pulls the character down, and walking up is slower. To switch it during the game, use **Set ability**:
+
+```
+Event: Player -> On collision with IceHill
+  Action: PhysicsPlatformer -> Set slide on slopes enabled: True
+```
+
+- **Friction must be 0** on the character. **Set up Physics** does this for you. With friction, the Physics behavior decides how the character moves on slopes.
+- **Jump-thru slopes never slide**, whatever this is set to.
+
+### Lifts and moving floors
+
+The character stays on solid floors and slopes that move up or down, as with Platform. It does not matter if Sine, a tween or events move them. No events are needed.
+
+- **Tick Immovable** on the floor's Physics behavior.
+- **Sideways movement does not carry the character** on solid floors. Use a **Jump-thru** platform for that.
+- **Turning or resizing** a floor does not move the character along either.
+
+### Jump-thru platforms
+
+Give a platform the built-in **Jump-thru** behavior, as with Platform. The character can jump up through it and land on top. No events are needed, and the platform does not need Physics.
+
+To drop back down, use **Fall through**:
+
+```
+Event: Keyboard -> On Down arrow pressed
+  Action: PhysicsPlatformer -> Fall through
+```
+
+- **Moving platforms carry the character**, whether they are moved by Sine, a tween or events. Slopes work too.
+- **Fall through only works on a jump-thru platform.** On solid ground it does nothing.
+- **Jump-thru Set enabled** turns a platform on or off, as with Platform.
+- **Crates and other Physics objects fall through these platforms.** To hold crates, also give the platform Physics (Immovable). The character still passes through it from below, but crates are blocked from every side.
+- **Don't use Solid and Jump-thru together** on the same object, as with Platform.
 
 ### Jump triggers
 
 | Trigger | When it fires |
 |---|---|
-| `On jumped` | Every jump, including the first |
-| `On double jumped` | Every jump after the first (index ≥ 2) |
+| `On jump` (any) | Every jump |
+| `On jump` (from floor) | Jumps from the floor, including coyote time |
+| `On jump` (double jump) | Every extra jump in the air |
+| `On jump` (wall jump) | Jumps off a wall |
 | `On landed` | First tick of confirmed floor contact after being airborne |
-| `On fallen off` | Lost floor contact without jumping (walked off a ledge) |
+| `On fell off ledge` | Lost floor contact without jumping (walked off a ledge) |
 
 ```
-Trigger: PlatformerPhysics -> On landed
+Trigger: PhysicsPlatformer -> On landed
   Action: Spawn "LandDust" at Player.X, Player.Y + Player.Height/2
   // AirTime expression is available inside this trigger
 
-Trigger: PlatformerPhysics -> On fallen off
+Trigger: PhysicsPlatformer -> On fell off ledge
   // Coyote timer just started — player can still jump for CoyoteTime seconds
 ```
 
@@ -371,76 +415,64 @@ Trigger: PlatformerPhysics -> On fallen off
 
 ### Wall Slide
 
-Enable **Wall Slide** in properties (or at runtime with `SetWallSlide`). When the player presses into a wall while airborne and falling, their fall speed is clamped to **Wall Slide Speed** (default 80 px/s).
+Enable **Wall Slide** in properties (or at runtime with **Set ability**). When the player presses into a wall while airborne and falling, their fall speed is clamped to **Wall Slide Speed** (default 80 px/s).
 
 > **Ceiling veto:** Wall slide will not activate when `IsOnCeiling` is also true. This prevents the wall slide animation and speed clamp from firing incorrectly when the character grazes an angled ceiling whose contacts the classifier assigns as wall contacts.
 
 ```
 // Enable wall slide when player acquires the ability
 Event: Player -> On collision with WallSlidePickup
-  Action: PlatformerPhysics -> Set wall slide to true
+  Action: PhysicsPlatformer -> Set wall slide enabled: true
 ```
 
 The `IsWallSliding` condition is true during a wall slide:
 
 ```
 Event: Every tick
-  Condition: PlatformerPhysics -> Is wall sliding
+  Condition: PhysicsPlatformer -> Is wall sliding
     Action: Sprite -> Set animation to "WallSlide"
 ```
 
 ### Wall Jump
 
-Enable **Wall Jump** in properties (or with `SetWallJump`). When the player presses jump while on a wall and airborne, the character pushes away from the wall:
+Enable **Wall Jump** in properties (or with **Set ability**). When the player presses jump while on a wall and airborne, the character pushes away from the wall:
 
-- Horizontal impulse: `WallJumpStrength` (away from the wall)
+- Horizontal impulse: Wall jump push (away from the wall)
 - Vertical impulse: `JumpStrength` (upward)
 - Velocity is zeroed before the impulse, guaranteeing a consistent arc regardless of current speed
-- For **Wall Jump Input Lock** seconds (default `0.15`), input pushing back toward that wall is ignored, so holding toward the wall doesn't immediately steer the character back onto it. Input away from the wall still works. The lock ends early on landing.
-- The horizontal push can exceed Max Speed; the excess eases off at the Deceleration rate (or Acceleration, if Deceleration is 0) rather than being cut to Max Speed. This applies only to wall jumps: other speed above Max Speed (Apply Impulse, Set Vector X, Physics pushes, ending a driven move) is capped on the next tick
+- For **Wall jump lock** seconds (default `0.15`), input pushing back toward that wall is ignored, so holding toward the wall doesn't immediately steer the character back onto it. Input away from the wall still works. The lock ends early on landing.
+- The horizontal push can exceed Max Speed; the excess eases off at the Deceleration rate (or Acceleration, if Deceleration is 0) rather than being cut to Max Speed. This applies only to wall jumps: other speed above Max Speed (Push, Set vector X, Physics pushes, ending a dash) is capped on the next tick
 
 ```
-Trigger: PlatformerPhysics -> On wall jumped
+Trigger: PhysicsPlatformer -> On jump (wall jump)
   Action: Spawn "WallJumpSpark" at Player.X, Player.Y
-  // WallContactSide expression: -1 = jumped off left wall, 1 = right wall
 ```
 
 ### Wall Coyote Time
 
 **Wall Coyote Time** (default `0` seconds, disabled) gives the player a brief window after leaving a wall during which a wall jump is still allowed. This mirrors floor coyote time and makes wall-jumping feel more forgiving - if the player is a few frames late pressing jump after sliding off a wall, it still works.
 
-Enable it by setting **Wall Coyote Time** in the Properties Bar (or with `SetWallCoyoteTime` at runtime):
+Enable it by setting **Wall Coyote Time** in the Properties Bar (or with **Set advanced setting** at runtime):
 
 ```
 // Grant 0.1s window after leaving a wall
 Event: On start of layout
-  Action: PlatformerPhysics -> Set wall coyote time to 0.1
+  Action: PhysicsPlatformer -> Set wall coyote time (seconds) to 0.1
 ```
 
-The `OnLeftWallContact` trigger fires when the player leaves a wall without landing. Wall coyote time starts counting at that moment.
-
-The `WallCoyoteTimer` expression returns the current countdown value (0 when not in a coyote window):
-
-```
-// Show visual indicator while wall coyote window is open
-Event: Every tick
-  Condition: PlatformerPhysics.WallCoyoteTimer > 0
-    Action: CoyoteIndicator -> Set visible to true
-```
+The **On moved off wall** trigger fires when the player leaves a wall without landing. Wall coyote time starts counting at that moment.
 
 > **Note:** Wall coyote time requires **Wall Jump** to be enabled. After a wall jump executes, the coyote window is immediately cleared — a second wall jump from the same wall is not possible via the coyote window alone.
 
 ### Wall contact detection
 
-Use `IsOnWall` to check for wall contact:
+Use **Is by wall** to check for wall contact:
 
 ```
-Condition: PlatformerPhysics -> Is on wall (Left)
-Condition: PlatformerPhysics -> Is on wall (Right)
-Condition: PlatformerPhysics -> Is on wall (Either)
+Condition: PhysicsPlatformer -> Is by wall (Left)
+Condition: PhysicsPlatformer -> Is by wall (Right)
+Condition: PhysicsPlatformer -> Is by wall (Either)
 ```
-
-The `WallContactSide` expression returns `-1` (left wall), `1` (right wall), or `0` (no wall).
 
 ---
 
@@ -453,10 +485,10 @@ The `WallContactSide` expression returns `-1` (left wall), `1` (right wall), or 
 ```
 // Increase coyote time for a more forgiving game
 Event: On start of layout
-  Action: Set coyote time property to 0.15 in Properties Bar
+  Action: PhysicsPlatformer -> Set coyote time (seconds) to 0.15
 ```
 
-The `OnFallenOff` trigger fires when the player leaves a ledge without jumping. At that moment, the coyote timer starts counting down.
+The **On fell off ledge** trigger fires when the player leaves a ledge without jumping. At that moment, the coyote timer starts counting down.
 
 > **Timescale note:** All timers use instance delta time and stretch with the instance's timescale. A 0.1 s coyote window or jump buffer lasts proportionally longer in slow-motion, which naturally feels more forgiving during cinematic effects.
 
@@ -473,7 +505,7 @@ The `OnFallenOff` trigger fires when the player leaves a ledge without jumping. 
 // → jump buffer stores the input → fires jump on landing tick
 ```
 
-Set either to `0` to disable.
+Set either to `0` to disable. When coyote time runs out, the jump from the floor is used up: only extra jumps (Max jumps 2 or more) work in mid-air.
 
 ---
 
@@ -481,7 +513,7 @@ Set either to `0` to disable.
 
 ### How it works
 
-The Physics behavior exposes contact point positions but not contact normals. Platformer Physics classifies each contact using **normalized half-extent comparison** — a shape-aware geometric test that works correctly for boxes, polygons, capsules, and circle shapes:
+The Physics behavior exposes contact point positions but not contact normals. Physics Platformer classifies each contact using **normalized half-extent comparison** — a shape-aware geometric test that works correctly for boxes, polygons, capsules, and circle shapes:
 
 ```
 normDx = |contact.x − center.x| / halfWidth
@@ -499,13 +531,13 @@ Center and half-extents come from the instance's **bounding box**, so the test w
 
 A box touching a flat surface gets its Box2D contacts at the **corners** of the touching face, where `normDx ≈ normDy ≈ 1`. A single corner point can't say whether it belongs to a floor or a wall, so the test above alone would classify the corners of a wall as floor (bottom) and ceiling (top).
 
-To resolve this, each near-corner contact (`normDx ≥ 0.75` and `normDy ≥ 0.75`) looks at the other contacts this tick:
+To resolve this, each near-corner contact (`normDx ≥ 0.75` and `normDy ≥ 0.5`) looks at the other contacts this tick:
 
 - Another contact with the **same x** and a different y → they lie on a vertical face → **wall**
 - Another contact with the **same y** and a different x → horizontal face → **floor / ceiling**
 - Both or neither → the normal rule above decides
 
-A lone corner (e.g. a box resting on a slope) keeps the normal rule, so slope behavior is unchanged.
+A lone corner (e.g. a box resting on a slope) keeps the normal rule, so slope behavior is unchanged. The one exception is a ledge: while the character is moving up through the air, a contact at a single bottom corner counts as wall, so brushing the edge of a ledge does not cut the jump short.
 
 ### Why normalization matters
 
@@ -523,26 +555,26 @@ Set it to `0` to restore strict 45° classification. Values above `0.5` risk tre
 
 Box2D can silently drop valid contacts for 1–2 consecutive simulation steps even when the character is continuously touching a surface. Without mitigation this causes:
 
-- `OnLanded` / `OnFallenOff` firing repeatedly while continuously grounded
+- **On landed** / **On fell off ledge** firing repeatedly while continuously grounded
 - `JumpsRemaining` resetting on every spurious re-land tick
-- `OnLeftWallContact` and the wall coyote window re-arming mid-slide
+- **On moved off wall** and the wall coyote window re-arming mid-slide
 - Coyote time starting a frame early after walking off a ledge
 
-Platformer Physics guards against this with a **configurable grace window** (default `0.05` seconds, ~3 frames at 60 fps) per contact state. `IsOnFloor`, `IsOnWallLeft`, and `IsOnWallRight` only clear after the contact has been absent for that long. The grace is forcibly expired on any jump so the character enters the airborne state immediately without delay.
+Physics Platformer guards against this with a **configurable grace window** (default `0.05` seconds, ~3 frames at 60 fps) per contact state. `IsOnFloor`, `IsOnWallLeft`, and `IsOnWallRight` only clear after the contact has been absent for that long. The grace is forcibly expired on any jump so the character enters the airborne state immediately without delay.
 
-The grace duration can be read with the `ContactGrace` expression and changed at runtime with the **Set contact grace** action. Lower values make contact state more reactive; higher values smooth out jitter on surfaces that produce intermittent contacts.
+Change it at runtime with **Set advanced setting** (contact grace). Lower values make contact state more reactive; higher values smooth out jitter on surfaces that produce intermittent contacts.
 
 The grace only extends contact that really happened: a character spawned, re-enabled, or loaded from a savegame in mid-air never gets a phantom landing from it.
 
-> **Note:** contact grace had no effect in 1.6.0–1.6.1 because of a bug, and works again from 1.7.0. Projects tuned on 1.6.x will see `IsOnFloor` / `IsOnWall` stay true ~0.05s after contact ends, and `OnFallenOff` fire ~3 frames later. Set contact grace to `0` to restore the 1.6.x timing exactly.
+> **Note:** contact grace had no effect in 1.6.0–1.6.1 because of a bug, and works again from 1.7.0. Projects tuned on 1.6.x will see `IsOnFloor` / `IsOnWall` stay true ~0.05s after contact ends, and **On fell off ledge** fire ~3 frames later. Set contact grace to `0` to restore the 1.6.x timing exactly.
 
 ### Floor normal (derived)
 
-Platformer Physics derives an approximate outward floor surface normal by averaging the center→contact offset vectors for all floor contacts each tick and normalizing the result. This is accurate for flat and gently sloped surfaces. For complex polygon shapes, Box2D places contacts at polygon vertices rather than face midpoints, so the derived normal can lean slightly off the true surface direction.
+Physics Platformer derives an approximate outward floor surface normal by averaging the center→contact offset vectors for all floor contacts each tick and normalizing the result. This is accurate for flat and gently sloped surfaces. For complex polygon shapes, Box2D places contacts at polygon vertices rather than face midpoints, so the derived normal can lean slightly off the true surface direction.
 
 The normal is retained across grace-window frames so callers always receive a meaningful value during brief contact jitter. The default before first ground contact is `(0, −1)` — straight up.
 
-See §13 for the `FloorNormalX`, `FloorNormalY`, and `FloorNormalAngle` expressions.
+See §13 for the `FloorNormalAngle` expression.
 
 ### Limitations
 
@@ -550,7 +582,7 @@ See §13 for the `FloorNormalX`, `FloorNormalY`, and `FloorNormalAngle` expressi
 - If the Physics collision shape is significantly smaller than the sprite bounding box, misclassification can occur
 - Circle collision shapes produce contacts only at the single outermost contact point, which is always geometrically unambiguous. Circles give the cleanest floor/wall separation (but rarely produce wall contacts, see §2)
 - With **Prevent Rotation** off, the bounding box grows as the body tilts, which skews classification. Keep Prevent Rotation on
-- Boxes can snag on seams between adjacent floor tiles (a Box2D limitation); chamfer the bottom corners of the collision polygon to avoid it
+- Floor tiles that do not line up can stop a box. Line them up, or cut a few pixels off the bottom corners of the collision polygon
 
 ### Best practices
 
@@ -565,22 +597,22 @@ See §13 for the `FloorNormalX`, `FloorNormalY`, and `FloorNormalAngle` expressi
 
 ### Dual-source gravity model
 
-Platformer Physics applies **additional** downward acceleration on top of Physics world gravity. This gives three approaches:
+Physics Platformer applies **additional** downward acceleration on top of Physics world gravity. This gives three approaches:
 
 **Approach 1 - Physics gravity only** (`Gravity = 0`): Use the Physics world gravity panel setting. Simplest setup. All objects fall at the same rate.
 
 ```
 // In Physics behavior properties or via action:
 // Physics world gravity = 10 (default)
-// Platformer Physics Gravity = 0
+// Physics Platformer Gravity = 0
 ```
 
-**Approach 2 - Platformer Physics gravity only** (`Gravity = 1500`, Physics world gravity = 0): Platformer Physics fully owns falling. Matches the built-in Platform behavior's gravity model exactly.
+**Approach 2 - Physics Platformer gravity only** (`Gravity = 1500`, Physics world gravity = 0): Physics Platformer fully owns falling. Matches the built-in Platform behavior's gravity model exactly.
 
 ```
 Event: On start of layout
   Action: Physics -> Set world gravity to 0
-  Action: PlatformerPhysics -> Set gravity to 1500
+  Action: PhysicsPlatformer -> Set gravity to 1500
 ```
 
 **Approach 3 - Combined** (both > 0): The character falls faster than other Physics objects. Use for heavy-feeling characters in a world with light Physics gravity.
@@ -592,8 +624,8 @@ The **Max Fall Speed** property (default `1000 px/s`) clamps the downward veloci
 ```
 // Override at runtime
 Event: Player enters water zone
-  Action: PlatformerPhysics -> Set max fall speed to 200
-  Action: PlatformerPhysics -> Set gravity to 200
+  Action: PhysicsPlatformer -> Set max fall speed to 200
+  Action: PhysicsPlatformer -> Set gravity to 200
   // Slower, floatier movement in water
 ```
 
@@ -605,22 +637,22 @@ When the character hits a ceiling (`IsOnCeiling` is true) and has upward velocit
 
 ## 10. Axis Freezing
 
-The **Set freeze axis** action locks movement on the horizontal axis, vertical axis, or both. While an axis is frozen, its velocity is forced to zero every tick — the character cannot move on that axis regardless of input, gravity, or direct velocity calls.
+The **Set frozen** action locks movement on the horizontal axis, vertical axis, or both. While an axis is frozen, its velocity is forced to zero every tick — the character cannot move on that axis regardless of input, gravity, or direct velocity calls.
 
 ### Freezing an axis
 
 ```
 // Freeze horizontal movement (character can still jump/fall)
 Event: Player enters magnetic field
-  Action: PlatformerPhysics -> Set freeze axis Horizontal to true
+  Action: PhysicsPlatformer -> Set horizontal movement frozen: true
 
 // Freeze vertical movement (character floats in place but can run)
 Event: Player activates levitation
-  Action: PlatformerPhysics -> Set freeze axis Vertical to true
+  Action: PhysicsPlatformer -> Set vertical movement frozen: true
 
 // Freeze all movement
 Event: Player hit by stasis beam
-  Action: PlatformerPhysics -> Set freeze axis Both to true
+  Action: PhysicsPlatformer -> Set both movement frozen: true
 ```
 
 ### Unfreezing
@@ -628,20 +660,20 @@ Event: Player hit by stasis beam
 ```
 // Unfreeze horizontal
 Event: Player leaves magnetic field
-  Action: PlatformerPhysics -> Set freeze axis Horizontal to false
+  Action: PhysicsPlatformer -> Set horizontal movement frozen: false
 
 // Unfreeze everything
 Event: Stasis wears off
-  Action: PlatformerPhysics -> Set freeze axis Both to false
+  Action: PhysicsPlatformer -> Set both movement frozen: false
 ```
 
 ### Checking frozen state
 
-Use the `Is axis frozen` condition:
+Use the **Is frozen** condition:
 
 ```
 Event: Every tick
-  Condition: PlatformerPhysics -> Is Horizontal axis frozen
+  Condition: PhysicsPlatformer -> Horizontal movement is frozen
     Action: Player -> Set animation to "Locked"
 ```
 
@@ -653,117 +685,153 @@ Event: Every tick
 
 ### Movement
 
-| Action | Description |
-|---|---|
-| **Simulate control** `control` | Feed a movement input this tick: Left, Right, Jump, Jump release, or Stop. Multiple calls accumulate; Left + Right cancel out. |
-| **Set vector** `x, y` | Set both horizontal and vertical Physics velocity at once (px/s). Bypasses acceleration. |
-| **Set vector X** `value` | Directly set horizontal Physics velocity (px/s). Bypasses acceleration. Positive = right. |
-| **Set vector Y** `value` | Directly set vertical Physics velocity (px/s). Bypasses jump system. Negative = up. |
-| **Stop** | Zero both velocity components instantly. Movement can resume next tick. |
-| **Apply impulse** `vx, vy` | Add an instantaneous velocity impulse to the current Physics velocity (px/s). The behavior's deceleration naturally tapers it off. Does not suppress input. |
-| **Set driven move** `vx, vy, duration` | Temporarily drives the character at the given velocity, suppressing movement input for `duration` seconds. Use for dashes, knockback, launch pads, or any externally driven movement. Gravity, wall slide, and max fall speed still apply. |
-| **Set ignore input** `enabled` | When true, all simulated input is ignored. Gravity and physics continue. |
-| **Set enabled** `enabled` | Fully enable/disable the behavior. Disabled = stops modifying Physics velocity entirely. Use the **Enabled** property to choose the starting state. |
-| **Set freeze axis** `axis, freeze` | Lock Horizontal, Vertical, or Both axes. Frozen axes have velocity forced to zero every tick. |
-| **Set on floor** `value` | Override the floor contact flag for this tick. `true` also resets jumps remaining, coyote timer, and air time. Must be called every tick to sustain - Physics contacts reclassify the flag each frame. |
-
-> **Choose between `Apply impulse` and `Set driven move`:** `Apply impulse` is additive - the character retains input control and natural deceleration tapers the extra velocity. `Set driven move` replaces velocity and locks input for the duration. Use impulse for light hits and recoil; use driven move for dashes, enemy launches, and knockback.
+| Action | Parameters | Description |
+|---|---|---|
+| **Push** | X, Y | Add to the current speed while the player keeps control. For a push faster than Max speed, use Dash. |
+| **Dash** | X, Y, Duration | Move at a set speed for a short time, ignoring controls. Use for dashes, knockback and launch pads. |
+| **Set default controls** | Enabled | Turn the built-in arrow key controls on or off. |
+| **Set enabled** | Enabled | Turn the whole behavior on or off. |
+| **Set frozen** | Direction, Frozen | Hold the character still horizontally, vertically or both. Options: Horizontal, Vertical, All. |
+| **Set ignoring input** | Ignoring | Ignore all controls, e.g. during a cutscene. The character still falls and can be pushed. |
+| **Set vector X** | Vector X | Set the horizontal speed. Positive moves right, negative moves left. |
+| **Set vector Y** | Vector Y | Set the vertical speed. Use a negative value to bounce or launch the character upwards. |
+| **Simulate control** | Control | Control the character from events, e.g. for touch, gamepad, custom keys or enemies. Options: Left, Right, Jump, Jump release, Stop. |
+| **Stop** | - | Stop all movement at once. |
 
 ### Jumping
 
-| Action | Description |
-|---|---|
-| **Set max jumps** `count` | Set total jumps per airborne period. 1 = single, 2 = double jump. |
-| **Reset jumps** | Restore full jump count as if just landed. Use for bounce pads or mid-air pickups. |
-| **Set wall jump** `enabled` | Enable/disable wall jumping at runtime. |
-| **Set wall jump strength** `value` | Override the horizontal impulse component of a wall jump (px/s). |
-| **Set wall slide** `enabled` | Enable/disable wall sliding at runtime. |
-| **Set wall slide speed** `value` | Override the maximum fall speed (px/s) while wall sliding. |
-| **Set wall coyote time** `value` | Set the wall coyote time duration (seconds). Pass 0 to disable. |
-| **Set wall jump input lock** `seconds` | Set how long input toward the wall is ignored after a wall jump. Pass 0 to disable. |
-| **Set variable jump height** `enabled` | Enable or disable variable jump height at runtime. |
-| **Set jump release damping** `percent` | Set the percentage (0–100) of upward velocity kept on early jump release. Default 50. |
+| Action | Parameters | Description |
+|---|---|---|
+| **Fall through** | - | Drop down through the jump-thru platform the character is standing on. |
+| **Reset jumps** | - | Give all jumps back without landing, e.g. after a bounce pad. |
+| **Set max jumps** | Jumps | Set how many jumps are allowed before landing. 2 is a double jump, 3 a triple jump. |
 
-### Configuration
+### Floor and walls
 
-| Action | Description |
-|---|---|
-| **Set max speed** `value` | Override Max Speed (px/s) at runtime. |
-| **Set acceleration** `value` | Override Acceleration (px/s²) at runtime. |
-| **Set deceleration** `value` | Override Deceleration (px/s²) at runtime. |
-| **Set jump strength** `value` | Override Jump Strength (px/s) at runtime. |
-| **Set gravity** `value` | Override additional gravity (px/s²) at runtime. |
-| **Set max fall speed** `value` | Override terminal velocity cap (px/s) at runtime. |
-| **Set coyote time** `value` | Override floor coyote time (seconds) at runtime. Pass 0 to disable. |
-| **Set jump buffer** `value` | Override jump buffer duration (seconds) at runtime. Pass 0 to disable. |
-| **Set debug mode** `enabled` | Enable or disable console debug output at runtime. |
-| **Set contact grace** `seconds` | Set how long (seconds) a contact must be absent before that state clears (default 0.05, ~3 frames at 60 fps). Lower = more reactive; higher = smoother on jittery surfaces. |
+| Action | Parameters | Description |
+|---|---|---|
+| **Set on floor** | On floor | Treat the character as on or off the floor for a moment. Run every tick to keep it, e.g. for ladders. |
+
+### Settings
+
+| Action | Parameters | Description |
+|---|---|---|
+| **Set ability** | Ability, Enabled | Turn double jump, wall slide, wall jump, variable jump height or slide on slopes on or off. |
+| **Set acceleration** | Acceleration | Set how quickly the character speeds up. |
+| **Set advanced setting** | Setting, Value | Fine-tune coyote time, jump buffer, short jumps, wall slide and wall jump. Options: coyote time (seconds), jump buffer (seconds), short jump (%), wall slide speed, wall jump push, wall jump lock (seconds), wall coyote time (seconds), contact grace (seconds). |
+| **Set deceleration** | Deceleration | Set how quickly the character stops. Use a low value for slippery ice. |
+| **Set gravity** | Gravity | Set the character's own gravity, added to the Physics world gravity. |
+| **Set jump strength** | Strength | Set how fast the character leaves the floor when jumping. Higher jumps higher. |
+| **Set max fall speed** | Speed | Set the fastest falling speed. Use a low value to glide. |
+| **Set max speed** | Speed | Set the fastest running speed. |
+
+> **Push or Dash?** Push adds to the current speed and the player keeps control; speed above **Max speed** is cut on the next tick. Dash sets the speed and ignores the controls for its duration. Use Push for light hits and Dash for dashes, knockback and launch pads.
 
 ---
 
 ## 12. Conditions Reference
 
-| Condition | Description |
-|---|---|
-| **Is on floor** | True if at least one contact point is classified as floor this tick. Invertible. |
-| **Is on ceiling** | True if at least one contact is classified as ceiling. Invertible. |
-| **Is on wall** `side` | True if a wall contact exists on the specified side (Left, Right, Either). Invertible. |
-| **Is jumping** | True if airborne and moving upward (VectorY < 0). Invertible. |
-| **Is falling** | True if airborne and moving downward (VectorY > 0) with no floor contact. Invertible. |
-| **Is moving** | True if speed > 0.5 px/s. Invertible. |
-| **Can jump** | True if a jump is possible: on floor, within coyote window, or jumps remaining > 0. Invertible. |
-| **Is facing right** | True if facing right. Invert for facing left. Invertible. |
-| **Is enabled** | True if the behavior is active. Invertible. |
-| **Is ignoring input** | True if `SetIgnoreInput` was set to true. Invertible. |
-| **Is ability enabled** `ability` | True if the specified ability is currently active. Abilities: Coyote Time, Wall Coyote Time, Wall Sliding, Wall Jump, Variable Jump. Invertible. |
-| **Is wall sliding** | True if wall slide is active this tick. Invertible. |
-| **Compare speed** `op, value` | Compare velocity magnitude against a value. Operators: <, ≤, =, ≥, >. |
-| **Compare vector X** `op, value` | Compare horizontal velocity against a value. |
-| **Compare vector Y** `op, value` | Compare vertical velocity against a value. Positive = downward. |
-| **Is axis frozen** `axis` | True if the specified axis (Horizontal or Vertical) is currently frozen. Invertible. |
-| **Is animation mode** `mode` | True if the current animation mode matches the selected option: Idle, Moving, Jumping, Falling, Wall sliding, or Disabled. Invertible. |
-| **Is driven moving** | True while the character is being externally driven (input suppressed by a Set Driven Move call). Use to block other actions during dashes, knockback, or launches. Invertible. |
+### Movement
+
+| Condition | Parameters | Description |
+|---|---|---|
+| **Compare speed** | Speed, Comparison, Value | Compare the overall, horizontal or vertical speed. Options: Speed, Vector X, Vector Y. |
+| **Is frozen** | Direction | True when movement in this direction was frozen with Set frozen. Options: Horizontal, Vertical. |
+| **Is dashing** | - | True while a Dash action is still moving the character. |
+| **Is enabled** | - | True when the behavior is enabled. |
+| **Is facing right** | - | True when facing right. Invert it to check for facing left. |
+| **Is ignoring input** | - | True when controls are being ignored. |
+| **Is moving** | - | True when the character is moving in any direction. |
+
+### Jumping
+
+| Condition | Parameters | Description |
+|---|---|---|
+| **Can jump** | - | True when pressing jump now would make the character jump. |
+| **Is falling** | - | True while moving downwards in the air. |
+| **Is jumping** | - | True while moving upwards in the air. |
+
+### Floor and walls
+
+| Condition | Parameters | Description |
+|---|---|---|
+| **Is on floor** | - | True when standing on something. |
+| **Is by wall** | Side | True when touching a wall on the chosen side. Options: left, right, either side. |
+| **Is wall sliding** | - | True while sliding down a wall. |
+
+### Settings
+
+| Condition | Parameters | Description |
+|---|---|---|
+| **Is ability enabled** | Ability | True when the chosen ability is turned on. Options: coyote time, wall coyote time, wall slide, wall jump, variable jump height, double jump, slide on slopes. |
+
+All of these can be inverted.
 
 ---
 
 ## 13. Expressions Reference
 
-| Expression | Returns | Description |
-|---|---|---|
-| `Speed` | number | Velocity magnitude: `√(VectorX² + VectorY²)` in px/s. |
-| `MaxSpeed` | number | Current Max Speed setting (px/s). |
-| `VectorX` | number | Horizontal Physics velocity (px/s). Positive = right. |
-| `VectorY` | number | Vertical Physics velocity (px/s). Positive = down. |
-| `JumpStrength` | number | Current Jump Strength setting (px/s). |
-| `Gravity` | number | Current additional gravity setting (px/s²). |
-| `MaxFallSpeed` | number | Current Max Fall Speed setting (px/s). |
-| `Acceleration` | number | Current Acceleration setting (px/s²). |
-| `Deceleration` | number | Current Deceleration setting (px/s²). |
-| `MovingAngle` | number | Direction of velocity in degrees (0 = right, 90 = down). 0 when stationary. |
-| `WallCoyoteTimer` | number | Seconds remaining in the wall coyote window. 0 when not in a wall coyote window. |
-| `JumpsRemaining` | number | Jumps left in the current airborne period. Resets on landing. |
-| `AirTime` | number | Seconds since last leaving floor contact, measured in instance time. 0 while grounded. Scales with the instance's timescale — slow-motion extends the reported value proportionally. |
-| `FacingDirection` | number | -1 = left, 1 = right. |
-| `WallContactSide` | number | -1 = left wall, 1 = right wall, 0 = no wall contact. |
-| `AnimMode` | string | Current animation state: `"Idle"`, `"Moving"`, `"Jumping"`, `"Falling"`, `"Wall sliding"`, or `"Disabled"`. |
-| `FloorNormalX` | number | Outward floor surface normal X component (derived from contact offsets). `0` on flat ground. Retains last valid value while airborne; `0` before first ground contact. |
-| `FloorNormalY` | number | Outward floor surface normal Y component. `-1` on flat ground (C3 Y increases downward). Retains last valid value while airborne. |
-| `FloorNormalAngle` | number | Outward floor surface normal as an angle in degrees (0–360, clockwise from right). `270°` on flat ground. Retains last valid value while airborne. |
-| `ContactGrace` | number | The current contact grace frame count — how many consecutive frames without a contact are required before that state clears. |
+### Movement
+
+| Expression | Description |
+|---|---|
+| `AnimMode` | What the character is doing: "Idle", "Moving", "Jumping", "Falling", "Wall sliding" or "Disabled". Give your animations these names and use it in Set animation. |
+| `FacingDirection` | 1 when facing right, -1 when facing left. |
+| `MovingAngle` | The angle the character is moving at, in degrees. 0 is right, 90 is down. |
+| `Speed` | The current overall speed, in pixels per second. |
+| `VectorX` | The current horizontal speed, in pixels per second. Negative is left. |
+| `VectorY` | The current vertical speed, in pixels per second. Negative is up. |
+
+### Jumping
+
+| Expression | Description |
+|---|---|
+| `AirTime` | Seconds since the character left the floor. 0 on the floor. |
+| `JumpsRemaining` | How many jumps are left before landing. |
+
+### Floor and walls
+
+| Expression | Description |
+|---|---|
+| `FloorNormalAngle` | The angle pointing straight out of the floor, in degrees. 270 is flat ground. Add 90 to tilt a sprite to match a slope. |
+
+### Settings
+
+| Expression | Description |
+|---|---|
+| `Acceleration` | The current Acceleration setting. |
+| `Deceleration` | The current Deceleration setting. |
+| `Gravity` | The current Gravity setting. |
+| `JumpStrength` | The current Jump strength setting. |
+| `MaxFallSpeed` | The current Max fall speed setting. |
+| `MaxSpeed` | The current Max speed setting. |
 
 ---
 
 ## 14. Triggers Reference
 
-| Trigger | Description |
-|---|---|
-| **On landed** | Fires the first tick the character makes confirmed floor contact after being airborne. `VectorX`, `VectorY`, and `AirTime` are available inside. |
-| **On fallen off** | Fires when the character loses floor contact without jumping (walked off a ledge). Coyote timer starts now. |
-| **On jumped** | Fires on every jump execution, including the first. `JumpsRemaining` and `VectorY` available inside. |
-| **On double jumped** | Fires when any jump beyond the first is consumed (jump index ≥ 2). `JumpsRemaining` available inside. |
-| **On wall jumped** | Fires when a wall jump executes. `WallContactSide`, `VectorX`, `VectorY` available inside. |
-| **On facing changed** | Fires when horizontal facing direction changes. `FacingDirection` available inside. |
-| **On left wall contact** | Fires when the character loses wall contact without landing on the floor. The wall coyote timer starts at this moment. `WallContactSide` (last known wall side) and `WallCoyoteTimer` available inside. |
+### Movement
+
+| Trigger | Parameters | Description |
+|---|---|---|
+| **On turned around** | - | Triggered when the character turns to face the other way. Use it to mirror the sprite. |
+
+### Jumping
+
+| Trigger | Parameters | Description |
+|---|---|---|
+| **On jump** | Jump | Triggered when the character jumps. Choose any jump, or only one kind. Options: any, from floor, double jump, wall jump. |
+
+### Floor and walls
+
+| Trigger | Parameters | Description |
+|---|---|---|
+| **On fell off ledge** | - | Triggered when the character leaves the floor without jumping. |
+| **On hit ceiling** | - | Triggered when the character bumps its head. |
+| **On landed** | - | Triggered when the character lands on the floor. |
+| **On moved off wall** | - | Triggered when the character stops touching a wall in the air, without wall jumping. |
+
+`AirTime` still holds the time in the air inside **On landed**.
 
 ---
 
@@ -773,17 +841,17 @@ Event: Every tick
 
 ### Use Case 1 - Basic Platformer (Simplest Setup)
 
-**Scenario:** A player-controlled character that runs and jumps on Physics platforms. Default keyboard controls.
+**Scenario:** A player-controlled character that runs and jumps on Physics platforms. Default controls.
 
 #### Event sheet
 ```
 // Nothing needed! Default controls handle everything.
 
 // Optional: flip sprite based on facing
-Trigger: PlatformerPhysics -> On facing changed
-  Condition: PlatformerPhysics -> Is facing right
+Trigger: PhysicsPlatformer -> On turned around
+  Condition: PhysicsPlatformer -> Is facing right
     Action: Player -> Set mirrored to false
-  Condition: PlatformerPhysics -> Is facing right [INVERTED]
+  Condition: PhysicsPlatformer -> Is facing right [INVERTED]
     Action: Player -> Set mirrored to true
 ```
 
@@ -796,41 +864,38 @@ Trigger: PlatformerPhysics -> On facing changed
 #### Event sheet
 ```
 Event: Touch -> Is touching "BtnLeft"
-  Action: PlatformerPhysics -> Simulate control "Left"
+  Action: PhysicsPlatformer -> Simulate left pressed
 
 Event: Touch -> Is touching "BtnRight"
-  Action: PlatformerPhysics -> Simulate control "Right"
+  Action: PhysicsPlatformer -> Simulate right pressed
 
-Event: Touch -> On tap on "BtnJump"
-  Action: PlatformerPhysics -> Simulate control "Jump"
-
-Event: Touch -> On touch end on "BtnJump"
-  Action: PlatformerPhysics -> Simulate control "Jump release"
+Event: Touch -> Is touching "BtnJump"
+  Action: PhysicsPlatformer -> Simulate jump pressed
 ```
 
 ---
 
 ### Use Case 3 - AI-Controlled Enemy
 
-**Scenario:** An enemy patrols left and right, turning at edges. Uses the same behavior as the player.
+**Scenario:** An enemy patrols left and right, turning at edges. Uses the same behavior as the player, with **Default controls** unticked.
 
 #### Event sheet
 ```
 // Patrol logic
 Event: Every tick
   Condition: Enemy.PatrolDir = 1
-    Action: Enemy.PlatformerPhysics -> Simulate control "Right"
+    Action: Enemy.PhysicsPlatformer -> Simulate right pressed
   Condition: Enemy.PatrolDir = -1
-    Action: Enemy.PlatformerPhysics -> Simulate control "Left"
+    Action: Enemy.PhysicsPlatformer -> Simulate left pressed
 
 // Turn at edges
-Trigger: Enemy.PlatformerPhysics -> On fallen off
+Trigger: Enemy.PhysicsPlatformer -> On fell off ledge
   Action: Enemy -> Set PatrolDir to Enemy.PatrolDir * -1
   // Enemy walked off a ledge - turn around
 
 // Jump over obstacles
-Event: Enemy.PlatformerPhysics -> Is on wall (Either)
-  Action: Enemy.PlatformerPhysics -> Simulate control "Jump"
+Event: Enemy.PhysicsPlatformer -> Is by wall (Either)
+  Action: Enemy.PhysicsPlatformer -> Simulate jump pressed
 ```
 
 ---
@@ -842,12 +907,12 @@ Event: Enemy.PlatformerPhysics -> Is on wall (Either)
 #### Event sheet
 ```
 Event: Player -> On collision with DoubleJumpOrb
-  Action: PlatformerPhysics -> Set max jumps to 2
+  Action: PhysicsPlatformer -> Set double jump enabled: true
   Action: Destroy DoubleJumpOrb
   Action: Show "Double Jump Unlocked!" text
 
 // Visual feedback for double jump
-Trigger: PlatformerPhysics -> On double jumped
+Trigger: PhysicsPlatformer -> On jump (double jump)
   Action: Spawn "AirJumpRing" at Player.X, Player.Y
 ```
 
@@ -855,23 +920,23 @@ Trigger: PlatformerPhysics -> On double jumped
 
 ### Use Case 5 - Explosion Knockback
 
-**Scenario:** An explosion launches the player upward with a physics impulse. Platformer Physics resumes control on landing.
+**Scenario:** An explosion launches the player upward with a physics impulse. Physics Platformer resumes control on landing.
 
 #### Event sheet
 ```
 Event: Explosion -> On created
-  // Apply Physics impulse directly — Platformer Physics reads the new velocity
+  // Apply Physics impulse directly — Physics Platformer reads the new velocity
   Action: Player.Physics -> Apply impulse at angle
     -> angle: angle(Explosion.X, Explosion.Y, Player.X, Player.Y)
     -> force: 500
 
 // Or use SetVectorY for a simple upward launch
 Event: Player -> On collision with LaunchPad
-  Action: PlatformerPhysics -> Set vector Y to -800
-  Action: PlatformerPhysics -> Reset jumps
+  Action: PhysicsPlatformer -> Set vector Y to -800
+  Action: PhysicsPlatformer -> Reset jumps
   // Player can still double-jump after being launched
 
-Trigger: PlatformerPhysics -> On landed
+Trigger: PhysicsPlatformer -> On landed
   Action: Spawn "LandingDust" at Player.X, Player.Y + 16
 ```
 
@@ -884,16 +949,16 @@ Trigger: PlatformerPhysics -> On landed
 #### Event sheet
 ```
 Event: On start of layout
-  Action: PlatformerPhysics -> Set wall jump to true
-  Action: PlatformerPhysics -> Set wall slide to true
+  Action: PhysicsPlatformer -> Set wall jump enabled: true
+  Action: PhysicsPlatformer -> Set wall slide enabled: true
 
 // Animate wall slide
 Event: Every tick
-  Condition: PlatformerPhysics -> Is wall sliding
+  Condition: PhysicsPlatformer -> Is wall sliding
     Action: Player -> Set animation to "WallSlide"
 
 // Spark effect on wall jump
-Trigger: PlatformerPhysics -> On wall jumped
+Trigger: PhysicsPlatformer -> On jump (wall jump)
   Action: Spawn "WallSpark" at Player.X, Player.Y
 ```
 
@@ -906,12 +971,12 @@ Trigger: PlatformerPhysics -> On wall jumped
 #### Event sheet
 ```
 Event: Trigger zone -> On player enters cutscene area
-  Action: PlatformerPhysics -> Set ignore input to true
-  Action: PlatformerPhysics -> Stop
+  Action: PhysicsPlatformer -> Set ignoring input: true
+  Action: PhysicsPlatformer -> Stop
   Action: Start dialogue sequence
 
 Event: Dialogue -> On complete
-  Action: PlatformerPhysics -> Set ignore input to false
+  Action: PhysicsPlatformer -> Set ignoring input: false
 ```
 
 ---
@@ -923,12 +988,12 @@ Event: Dialogue -> On complete
 #### Event sheet
 ```
 Event: Player -> Is overlapping SpeedZone
-  Action: PlatformerPhysics -> Set max speed to 400
-  Action: PlatformerPhysics -> Set acceleration to 3000
+  Action: PhysicsPlatformer -> Set max speed to 400
+  Action: PhysicsPlatformer -> Set acceleration to 3000
 
 Event: Player -> Is NOT overlapping SpeedZone
-  Action: PlatformerPhysics -> Set max speed to 200
-  Action: PlatformerPhysics -> Set acceleration to 1500
+  Action: PhysicsPlatformer -> Set max speed to 200
+  Action: PhysicsPlatformer -> Set acceleration to 1500
 ```
 
 ---
@@ -946,39 +1011,39 @@ Event: Player -> Is NOT overlapping SpeedZone
 ```
 // --- Enter water ---
 Event: Player -> On collision with Water
-  Action: PlatformerPhysics -> Set max speed to 100
-  Action: PlatformerPhysics -> Set acceleration to 600
-  Action: PlatformerPhysics -> Set deceleration to 400
-  Action: PlatformerPhysics -> Set gravity to 200
-  Action: PlatformerPhysics -> Set max fall speed to 150
-  Action: PlatformerPhysics -> Set jump strength to 350
+  Action: PhysicsPlatformer -> Set max speed to 100
+  Action: PhysicsPlatformer -> Set acceleration to 600
+  Action: PhysicsPlatformer -> Set deceleration to 400
+  Action: PhysicsPlatformer -> Set gravity to 200
+  Action: PhysicsPlatformer -> Set max fall speed to 150
+  Action: PhysicsPlatformer -> Set jump strength to 350
   Action: Player -> Set animation to "Swim"
 
 // --- Leave water ---
 Event: Player -> On leaving Water
-  Action: PlatformerPhysics -> Set max speed to 200
-  Action: PlatformerPhysics -> Set acceleration to 1500
-  Action: PlatformerPhysics -> Set deceleration to 1500
-  Action: PlatformerPhysics -> Set gravity to 1500
-  Action: PlatformerPhysics -> Set max fall speed to 1000
-  Action: PlatformerPhysics -> Set jump strength to 600
+  Action: PhysicsPlatformer -> Set max speed to 200
+  Action: PhysicsPlatformer -> Set acceleration to 1500
+  Action: PhysicsPlatformer -> Set deceleration to 1500
+  Action: PhysicsPlatformer -> Set gravity to 1500
+  Action: PhysicsPlatformer -> Set max fall speed to 1000
+  Action: PhysicsPlatformer -> Set jump strength to 600
 
 // --- Animation inside water ---
 Event: Every tick
   Condition: Player -> Is overlapping Water
-  Condition: PlatformerPhysics -> Is on floor
+  Condition: PhysicsPlatformer -> Is on floor
     Action: Player -> Set animation to "WadeIdle"  // standing on the pool floor
 
 Event: Every tick
   Condition: Player -> Is overlapping Water
-  Condition: PlatformerPhysics -> Is on floor [INVERTED]
-  Condition: PlatformerPhysics -> Is moving
+  Condition: PhysicsPlatformer -> Is on floor [INVERTED]
+  Condition: PhysicsPlatformer -> Is moving
     Action: Player -> Set animation to "Swim"
 
 // --- Surface jump (burst of speed upward when leaving water) ---
-Trigger: PlatformerPhysics -> On landed
+Trigger: PhysicsPlatformer -> On landed
   Condition: Player -> Is overlapping Water [INVERTED]  // just exited water on landing
-    Action: PlatformerPhysics -> Set vector Y to -300   // optional launch boost on exit
+    Action: PhysicsPlatformer -> Set vector Y to -300   // optional launch boost on exit
 ```
 
 ---
@@ -990,13 +1055,13 @@ Trigger: PlatformerPhysics -> On landed
 #### Event sheet
 ```
 Event: Player -> On collision with FreezeRay
-  Action: PlatformerPhysics -> Stop
-  Action: PlatformerPhysics -> Set ignore input to true
+  Action: PhysicsPlatformer -> Stop
+  Action: PhysicsPlatformer -> Set ignoring input: true
   Action: Player -> Set animation to "Frozen"
   Action: Wait 2 seconds
 
   // After 2 seconds
-  Action: PlatformerPhysics -> Set ignore input to false
+  Action: PhysicsPlatformer -> Set ignoring input: false
   Action: Player -> Set animation to "Idle"
 ```
 
@@ -1008,11 +1073,11 @@ Event: Player -> On collision with FreezeRay
 
 #### Event sheet
 ```
-Trigger: PlatformerPhysics -> On landed
-  Condition: PlatformerPhysics.AirTime > 1.0
+Trigger: PhysicsPlatformer -> On landed
+  Condition: PhysicsPlatformer.AirTime > 1.0
     Action: Player -> Set animation to "HardLand"
     Action: Camera -> Shake 0.2s
-  Condition: PlatformerPhysics.AirTime ≤ 1.0
+  Condition: PhysicsPlatformer.AirTime ≤ 1.0
     Action: Player -> Set animation to "SoftLand"
 ```
 
@@ -1028,9 +1093,9 @@ Trigger: PlatformerPhysics -> On landed
 
 // Optional: play push animation when moving slowly against a wall
 Event: Every tick
-  Condition: PlatformerPhysics -> Is on wall (Either)
-  Condition: PlatformerPhysics -> Is on floor
-  Condition: PlatformerPhysics -> Is moving
+  Condition: PhysicsPlatformer -> Is by wall (Either)
+  Condition: PhysicsPlatformer -> Is on floor
+  Condition: PhysicsPlatformer -> Is moving
     Action: Player -> Set animation to "Push"
 ```
 
@@ -1043,7 +1108,7 @@ Event: Every tick
 #### Event sheet
 ```
 Event: Player -> On collision with Spikes
-  Action: PlatformerPhysics -> Set enabled to false
+  Action: PhysicsPlatformer -> Set enabled: false
   // Physics behavior still active — character ragdolls naturally
   Action: Player.Physics -> Apply impulse upward at -300
   Action: Wait 2 seconds
@@ -1060,38 +1125,38 @@ Event: Player -> On collision with Spikes
 ```
 Event: Every tick
   Action: Set DebugText to
-    "Floor: " & PlatformerPhysics.IsOnFloor
-    & " | Wall: " & PlatformerPhysics.WallContactSide
-    & " | VX: " & round(PlatformerPhysics.VectorX)
-    & " | VY: " & round(PlatformerPhysics.VectorY)
-    & " | Speed: " & round(PlatformerPhysics.Speed)
-    & " | Jumps: " & PlatformerPhysics.JumpsRemaining
-    & " | Air: " & round(PlatformerPhysics.AirTime * 100) / 100
-    & " | Facing: " & PlatformerPhysics.FacingDirection
-    & " | Sliding: " & PlatformerPhysics.IsWallSliding
+    "Doing: " & PhysicsPlatformer.AnimMode
+    & " | VX: " & round(PhysicsPlatformer.VectorX)
+    & " | VY: " & round(PhysicsPlatformer.VectorY)
+    & " | Speed: " & round(PhysicsPlatformer.Speed)
+    & " | Jumps: " & PhysicsPlatformer.JumpsRemaining
+    & " | Air: " & round(PhysicsPlatformer.AirTime * 100) / 100
+    & " | Facing: " & PhysicsPlatformer.FacingDirection
 ```
 
 ---
 
 ### Use Case 15 - Axis Freeze for Moving Platforms
 
+> Since 2.0 the character stays on lifts by itself, so this is no longer needed. See "Lifts and moving floors" in §5. Projects that use it keep working.
+
 **Scenario:** The player lands on a vertically moving platform. Freeze the Y axis so the platform carries them without the behavior fighting the velocity.
 
 #### Event sheet
 ```
 Event: Player -> Is overlapping VerticalPlatform
-  Condition: PlatformerPhysics -> Is on floor
-    Action: PlatformerPhysics -> Set freeze axis Vertical to true
+  Condition: PhysicsPlatformer -> Is on floor
+    Action: PhysicsPlatformer -> Set vertical movement frozen: true
 
 Event: Player -> Is NOT overlapping VerticalPlatform
-  Action: PlatformerPhysics -> Set freeze axis Vertical to false
+  Action: PhysicsPlatformer -> Set vertical movement frozen: false
 ```
 
 ---
 
 ### Use Case 16 - Rail Grinding
 
-The addon provides two primitives that combine naturally for grinding: **`Set vector X/Y`** (manual velocity control) and **`Set freeze axis`** (prevents input and deceleration from fighting a manually-set velocity). The examples below show two common grind patterns.
+The addon provides two primitives that combine naturally for grinding: **`Set vector X/Y`** (manual velocity control) and **`Set frozen`** (prevents input and deceleration from fighting a manually-set velocity). The examples below show two common grind patterns.
 
 > **Setup for both examples:** Add two **instance variables** to your player sprite: `IsGrinding` (boolean, default `false`) and `GrindSpeed` (number, default `0`).
 
@@ -1106,18 +1171,18 @@ The player snaps to a fixed grind speed on collision. Facing direction determine
 Event: Player -> On collision with Rail
   Action: Set IsGrinding to true
   Action: Set GrindSpeed to 300
-  Action: PlatformerPhysics -> Set vector X to GrindSpeed * PlatformerPhysics.FacingDirection
-  Action: PlatformerPhysics -> Set freeze axis Horizontal to true
+  Action: PhysicsPlatformer -> Set vector X to GrindSpeed * PhysicsPlatformer.FacingDirection
+  Action: PhysicsPlatformer -> Set horizontal movement frozen: true
   Action: Player -> Set animation to "Grind"
 
 // --- Grind exit (walked off end, fell off, or jumped off) ---
 Event: Player -> On leaving Rail
   Action: Set IsGrinding to false
-  Action: PlatformerPhysics -> Set freeze axis Horizontal to false
+  Action: PhysicsPlatformer -> Set horizontal movement frozen: false
   Action: Player -> Set animation to "Idle"
 
 // --- Jump off with a horizontal boost ---
-// No extra events needed. Jump input is vertical — freeze axis Horizontal does not block it.
+// No extra events needed. Jump input is vertical — frozen horizontal movement does not block it.
 // The moment the player leaves the Rail overlap, "On leaving Rail" fires and unfreezes.
 ```
 
@@ -1139,8 +1204,8 @@ Event: Player -> On collision with Rail
   Action: Set IsGrinding to true
   // Inherit current speed if already moving fast, otherwise snap to a base speed of 150.
   // abs() is used because VectorX can be negative (leftward).
-  Action: Set GrindSpeed to max(abs(PlatformerPhysics.VectorX), 150)
-  Action: PlatformerPhysics -> Set freeze axis Horizontal to true
+  Action: Set GrindSpeed to max(abs(PhysicsPlatformer.VectorX), 150)
+  Action: PhysicsPlatformer -> Set horizontal movement frozen: true
   Action: Player -> Set animation to "Grind"
 
 // --- Ramp speed every tick while grinding ---
@@ -1148,12 +1213,12 @@ Event: Every tick
   Condition: IsGrinding = true
     // Accelerate toward 600 px/s at 350 px/s². dt keeps this frame-rate independent.
     Action: Set GrindSpeed to min(GrindSpeed + 350 * dt, 600)
-    Action: PlatformerPhysics -> Set vector X to GrindSpeed * PlatformerPhysics.FacingDirection
+    Action: PhysicsPlatformer -> Set vector X to GrindSpeed * PhysicsPlatformer.FacingDirection
 
 // --- Grind exit: unfreeze and carry speed into the launch ---
 Event: Player -> On leaving Rail
   Action: Set IsGrinding to false
-  Action: PlatformerPhysics -> Set freeze axis Horizontal to false
+  Action: PhysicsPlatformer -> Set horizontal movement frozen: false
   // GrindSpeed is not reset here — the behavior's normal deceleration tapers it off.
   // The player launches at whatever speed was reached, rewarding longer grinds.
   Action: Player -> Set animation to "Idle"
@@ -1165,16 +1230,16 @@ Event: Player -> On leaving Rail
 
 ### Use Case 17 - Stasis Trap (Full Freeze)
 
-**Scenario:** A trap freezes the player completely for a duration. Unlike `Set ignore input`, this also prevents gravity and external forces from moving them.
+**Scenario:** A trap freezes the player completely for a duration. Unlike **Set ignoring input**, this also prevents gravity and external forces from moving them.
 
 #### Event sheet
 ```
 Event: Player -> On collision with StasisTrap
-  Action: PlatformerPhysics -> Stop
-  Action: PlatformerPhysics -> Set freeze axis Both to true
+  Action: PhysicsPlatformer -> Stop
+  Action: PhysicsPlatformer -> Set both movement frozen: true
   Action: Player -> Set animation to "Frozen"
   Action: Wait 3 seconds
-  Action: PlatformerPhysics -> Set freeze axis Both to false
+  Action: PhysicsPlatformer -> Set both movement frozen: false
   Action: Player -> Set animation to "Idle"
 ```
 
@@ -1189,25 +1254,25 @@ Event: Player -> On collision with StasisTrap
 // Nimble character: very responsive short hops
 Event: On start of layout
   Condition: PlayerClass = "Scout"
-    Action: PlatformerPhysics -> Set jump release damping to 20
+    Action: PhysicsPlatformer -> Set short jump (%) to 20
 
 // Heavy character: jump release barely matters
 Event: On start of layout
   Condition: PlayerClass = "Tank"
-    Action: PlatformerPhysics -> Set jump release damping to 80
+    Action: PhysicsPlatformer -> Set short jump (%) to 80
 ```
 
 ---
 
 ### Use Case 19 - Diagonal Launch Pad
 
-**Scenario:** A launch pad sends the player diagonally using `Set vector` to set both axes at once.
+**Scenario:** A launch pad sends the player diagonally using **Dash** to set both axes at once.
 
 #### Event sheet
 ```
 Event: Player -> On collision with DiagonalPad
-  Action: PlatformerPhysics -> Set vector to (350, -700)
-  Action: PlatformerPhysics -> Reset jumps
+  Action: PhysicsPlatformer -> Dash at (350, -700) for 0.3 seconds
+  Action: PhysicsPlatformer -> Reset jumps
   Action: Spawn "LaunchTrail" at Player.X, Player.Y
 ```
 
@@ -1220,10 +1285,10 @@ Event: Player -> On collision with DiagonalPad
 #### Event sheet
 ```
 Event: Player -> Is overlapping IceZone
-  Action: PlatformerPhysics -> Set deceleration to 200
+  Action: PhysicsPlatformer -> Set deceleration to 200
 
 Event: Player -> Is NOT overlapping IceZone
-  Action: PlatformerPhysics -> Set deceleration to 1500
+  Action: PhysicsPlatformer -> Set deceleration to 1500
 ```
 
 ---
@@ -1247,35 +1312,35 @@ Add one **instance variable** to the player sprite: `BaseMaxSpeed` (number, set 
 // Downhill: dot product of velocity direction and floor normal is negative (they oppose).
 // Project the gravity direction (0, 1) onto the floor normal to get the slope component.
 // Positive result = downhill run, negative = uphill.
-// FloorNormalY is negative (upward), so a slope tilted downhill in the run direction
+// The normal points upward, so a slope tilted downhill in the run direction
 // gives a positive dot with (FacingDirection, 0) projected along the slope.
 Event: Every tick
-  Condition: PlatformerPhysics -> Is on floor
+  Condition: PhysicsPlatformer -> Is on floor
     // Slope factor: how much the surface tilts in the direction of travel.
-    // FloorNormalX is the horizontal component of the outward normal.
+    // cos(FloorNormalAngle) is the horizontal component of the outward normal.
     // Facing right (+1) on a slope where the normal leans left (negative X) = downhill.
     // Clamp to ±1 to prevent extreme values on near-vertical surfaces.
-    Local number SlopeFactor = clamp(-PlatformerPhysics.FloorNormalX * PlatformerPhysics.FacingDirection, -1, 1)
+    Local number SlopeFactor = clamp(-cos(PhysicsPlatformer.FloorNormalAngle) * PhysicsPlatformer.FacingDirection, -1, 1)
 
     // Scale max speed: +30% downhill, -20% uphill
-    Action: PlatformerPhysics -> Set max speed to BaseMaxSpeed * (1 + SlopeFactor * 0.3)
+    Action: PhysicsPlatformer -> Set max speed to BaseMaxSpeed * (1 + SlopeFactor * 0.3)
 
 Event: Every tick
-  Condition: PlatformerPhysics -> Is on floor [INVERTED]
+  Condition: PhysicsPlatformer -> Is on floor [INVERTED]
     // Restore base speed when airborne
-    Action: PlatformerPhysics -> Set max speed to BaseMaxSpeed
+    Action: PhysicsPlatformer -> Set max speed to BaseMaxSpeed
 
 // --- Sprite tilt to match slope ---
 // FloorNormalAngle is 270° on flat ground (normal points straight up).
 // Convert to a tilt angle relative to flat: subtract 270° to get deviation.
 // Negate because a normal leaning right means the surface tilts left (sprite leans right).
 Event: Every tick
-  Condition: PlatformerPhysics -> Is on floor
-    Local number TiltAngle = -(PlatformerPhysics.FloorNormalAngle - 270)
+  Condition: PhysicsPlatformer -> Is on floor
+    Local number TiltAngle = -(PhysicsPlatformer.FloorNormalAngle - 270)
     Action: Player -> Set angle to TiltAngle
 
 Event: Every tick
-  Condition: PlatformerPhysics -> Is on floor [INVERTED]
+  Condition: PhysicsPlatformer -> Is on floor [INVERTED]
     // Snap upright when airborne
     Action: Player -> Set angle to 0
 
@@ -1283,18 +1348,18 @@ Event: Every tick
 // Point the emitter in the direction of the floor normal (away from the surface).
 // FloorNormalAngle gives the outward direction — use it directly as the emit angle.
 Event: Every tick
-  Condition: PlatformerPhysics -> Is on floor
-    Action: DustParticles -> Set angle to PlatformerPhysics.FloorNormalAngle
+  Condition: PhysicsPlatformer -> Is on floor
+    Action: DustParticles -> Set angle to PhysicsPlatformer.FloorNormalAngle
 
 // Emit a burst of particles on landing, ejected perpendicular to the surface
-Trigger: PlatformerPhysics -> On landed
-  Action: DustParticles -> Set angle to PlatformerPhysics.FloorNormalAngle
+Trigger: PhysicsPlatformer -> On landed
+  Action: DustParticles -> Set angle to PhysicsPlatformer.FloorNormalAngle
   Action: DustParticles -> Spawn particles
 ```
 
 #### How the slope factor works
 
-| Surface | `FloorNormalX` | Facing | `SlopeFactor` | Effect |
+| Surface | `cos(FloorNormalAngle)` | Facing | `SlopeFactor` | Effect |
 |---|---|---|---|---|
 | Flat ground | `0` | either | `0` | No speed change |
 | Slope rising right, running right (downhill) | `−0.5` | `+1` | `+0.5` | +15% speed |
@@ -1313,28 +1378,27 @@ The `clamp(…, -1, 1)` guard ensures the factor stays within range even if cont
 
 - Player sprite: default collision polygon (the full sprite box), image origin at bottom-center.
 - Physics: **Prevent Rotation** `Yes`, **Friction** `0`.
-- Platformer Physics: **Wall Slide** `On`, **Wall Jump** `On`, **Wall Jump Input Lock** `0.15` (default).
-- If the shaft floor is built from tiles, cut a few pixels off the two bottom corners of the collision polygon so the box doesn't catch on tile seams.
+- Physics Platformer: **Wall Slide** `On`, **Wall Jump** `On`, **Wall jump lock** `0.15` (default).
 
 #### Event sheet
 ```
 // Mirroring is safe: detection measures from the bounding box
-Trigger: PlatformerPhysics -> On facing changed
-  Condition: PlatformerPhysics -> Is facing right
+Trigger: PhysicsPlatformer -> On turned around
+  Condition: PhysicsPlatformer -> Is facing right
     Action: Player -> Set mirrored to false
-  Condition: PlatformerPhysics -> Is facing right [INVERTED]
+  Condition: PhysicsPlatformer -> Is facing right [INVERTED]
     Action: Player -> Set mirrored to true
 
 // Face the wall while sliding, so the slide animation hugs it
-Event: PlatformerPhysics -> Is wall sliding
+Event: PhysicsPlatformer -> Is wall sliding
   Action: Player -> Set animation to "WallSlide"
-  Sub-event: PlatformerPhysics.WallContactSide = -1
+  Sub-event: PhysicsPlatformer -> Is by wall (Left)
     Action: Player -> Set mirrored to true
-  Sub-event: PlatformerPhysics.WallContactSide = 1
+  Sub-event: PhysicsPlatformer -> Is by wall (Right)
     Action: Player -> Set mirrored to false
 
 // Spark on the wall that was just left
-Trigger: PlatformerPhysics -> On wall jumped
+Trigger: PhysicsPlatformer -> On jump (wall jump)
   Action: Spawn "WallSpark" at Player.X, Player.Y
 ```
 
@@ -1346,27 +1410,27 @@ Trigger: PlatformerPhysics -> On wall jumped
 
 **Scenario:** The default wall jump pushes away from the wall. A "Climbing Claws" pickup lets the player scale a single wall by steering straight back, and an Easy difficulty gives a wider, more forgiving arc.
 
-The **Wall Jump Input Lock** decides how long holding toward the wall is ignored after a wall jump. `0` lets the player steer straight back (wall climbing); higher values carry the jump further out.
+The **Wall jump lock** decides how long holding toward the wall is ignored after a wall jump. `0` lets the player steer straight back (wall climbing); higher values carry the jump further out.
 
 #### Event sheet
 ```
 // Difficulty presets
 Event: On start of layout
   Condition: Difficulty = "Easy"
-    Action: PlatformerPhysics -> Set wall jump input lock to 0.25 second(s)
-    Action: PlatformerPhysics -> Set wall coyote time to 0.12
+    Action: PhysicsPlatformer -> Set wall jump lock (seconds) to 0.25
+    Action: PhysicsPlatformer -> Set wall coyote time (seconds) to 0.12
   Condition: Difficulty = "Hard"
-    Action: PlatformerPhysics -> Set wall jump input lock to 0.1 second(s)
-    Action: PlatformerPhysics -> Set wall coyote time to 0
+    Action: PhysicsPlatformer -> Set wall jump lock (seconds) to 0.1
+    Action: PhysicsPlatformer -> Set wall coyote time (seconds) to 0
 
 // Climbing Claws: no lock, so one wall can be climbed by steering back
 Event: Player -> On collision with ClawsPickup
-  Action: PlatformerPhysics -> Set wall jump input lock to 0 second(s)
-  Action: PlatformerPhysics -> Set wall jump strength to 250
+  Action: PhysicsPlatformer -> Set wall jump lock (seconds) to 0
+  Action: PhysicsPlatformer -> Set wall jump push to 250
   Action: ClawsPickup -> Destroy
 ```
 
-| Lock | Strength | Feel |
+| Lock | Push | Feel |
 |---|---|---|
 | `0` | `250` | Climb one wall by steering straight back (Mega Man X style) |
 | `0.15` | `450` | Default: clear push off the wall, then full control |
@@ -1378,15 +1442,15 @@ Event: Player -> On collision with ClawsPickup
 
 **Scenario:** Show a speed-lines effect while a wall jump's push is faster than normal running speed.
 
-A wall jump's horizontal push may exceed **Max Speed** and then eases back down at the Deceleration rate. Comparing `VectorX` against `MaxSpeed` shows exactly that window. Other sources of extra speed (Apply Impulse, Set Vector X, Physics pushes) are capped on the next tick, so the effect only appears after wall jumps.
+A wall jump's horizontal push may exceed **Max Speed** and then eases back down at the Deceleration rate. Comparing `VectorX` against `MaxSpeed` shows exactly that window. Other sources of extra speed (Push, Set vector X, Physics pushes) are capped on the next tick, so the effect only appears after wall jumps.
 
 #### Event sheet
 ```
 Event: Every tick
-  Condition: abs(PlatformerPhysics.VectorX) > PlatformerPhysics.MaxSpeed
+  Condition: abs(PhysicsPlatformer.VectorX) > PhysicsPlatformer.MaxSpeed
     Action: SpeedLines -> Set visible to true
     Action: SpeedLines -> Set opacity to
-      clamp((abs(PlatformerPhysics.VectorX) - PlatformerPhysics.MaxSpeed) / 2, 0, 100)
+      clamp((abs(PhysicsPlatformer.VectorX) - PhysicsPlatformer.MaxSpeed) / 2, 0, 100)
   Else
     Action: SpeedLines -> Set visible to false
 ```
@@ -1397,7 +1461,7 @@ Event: Every tick
 
 **Scenario:** The player drops into the level during an intro animation and must not move or be pushed around by input until it finishes. Enemies placed in the layout stay inactive until the player gets close.
 
-Set the **Enabled** property to `Off` in the Properties Bar. The object still has its Physics body, so it falls and collides normally; Platformer Physics just doesn't drive it until enabled. (If you rely on the behavior's own **Gravity** property with Physics world gravity at 0, a disabled character won't fall, since that extra gravity is applied by the behavior.)
+Set the **Enabled** property to `Off` in the Properties Bar. The object still has its Physics body, so it falls and collides normally; Physics Platformer just doesn't drive it until enabled. (If you rely on the behavior's own **Gravity** property with Physics world gravity at 0, a disabled character won't fall, since that extra gravity is applied by the behavior.)
 
 #### Event sheet
 ```
@@ -1406,16 +1470,16 @@ Event: On start of layout
   Action: Player -> Set animation to "DropIn"
 
 Trigger: Player -> On animation "DropIn" finished
-  Action: Player.PlatformerPhysics -> Set enabled to true
+  Action: Player.PhysicsPlatformer -> Set enabled: true
   Action: Player -> Set animation to "Idle"
 
 // Enemies: Enabled = Off in properties; wake up when the player approaches
-Event: Enemy.PlatformerPhysics -> Is enabled [INVERTED]
+Event: Enemy.PhysicsPlatformer -> Is enabled [INVERTED]
   Condition: distance(Enemy.X, Enemy.Y, Player.X, Player.Y) < 400
-    Action: Enemy.PlatformerPhysics -> Set enabled to true
+    Action: Enemy.PhysicsPlatformer -> Set enabled: true
 ```
 
-> Use **Enabled** for "not yet active" and **Set ignore input** for "active but not listening" (e.g. a cutscene where the character should still land, slide and react to Physics through the behavior).
+> Use **Enabled** for "not yet active" and **Set ignoring input** for "active but not listening" (e.g. a cutscene where the character should still land, slide and react to Physics through the behavior).
 
 ---
 
@@ -1423,21 +1487,7 @@ Event: Enemy.PlatformerPhysics -> Is enabled [INVERTED]
 
 **Scenario:** A wall slide or wall jump isn't triggering on a particular wall, and you want to see how the behavior classifies the contacts.
 
-**Debug Mode** is now the first property, so it's quick to toggle per object. You can also switch it at runtime.
-
-#### Event sheet
-```
-// Toggle console output with F1 during testing
-// (global variable DebugOn = 0; the action's parameter is a checkbox,
-//  so use one branch per state)
-Event: Keyboard -> On key pressed F1
-  Sub-event: DebugOn = 0
-    Action: PlatformerPhysics -> Set debug mode to true
-    Action: System -> Set DebugOn to 1
-  Else
-    Action: PlatformerPhysics -> Set debug mode to false
-    Action: System -> Set DebugOn to 0
-```
+Tick **Debug mode** (the last property) on the object you want to check, then preview and press F12 to open the console.
 
 #### What to look for
 
@@ -1447,8 +1497,8 @@ Press against the wall in mid-air and read the console line:
 |---|---|---|
 | `floor=0 wall=R ceil=false` | Correct: right wall detected | Nothing needed |
 | `floor=1 wall=none ceil=true` | Wall read as floor + ceiling | Make sure you're on 1.7.0+; check the collision shape matches the sprite box |
-| `wall=` flickers between `R` and `none` | Contacts dropping out | Raise **Set contact grace** slightly (e.g. `0.08`) |
-| `floor=1` while clearly airborne near a tile seam | Box corner caught on a seam | Chamfer the bottom corners of the collision polygon |
+| `wall=` flickers between `R` and `none` | Contacts dropping out | Raise contact grace slightly with **Set advanced setting** (e.g. `0.08`) |
+| `floor=1` while clearly airborne next to a tiled wall | A tile sticks out of the wall | Line the tiles up |
 
 ---
 
@@ -1460,17 +1510,17 @@ Press against the wall in mid-air and read the console line:
 ```
 // Smooth out jittery contacts while on the bridge
 Event: Player -> Is overlapping RopeBridgeZone
-  Action: PlatformerPhysics -> Set contact grace to 0.1 second(s)
+  Action: PhysicsPlatformer -> Set contact grace (seconds) to 0.1
   Else
-    Action: PlatformerPhysics -> Set contact grace to 0.05 second(s)
+    Action: PhysicsPlatformer -> Set contact grace (seconds) to 0.05
 
 // Speedrun mode: contact state clears instantly (1.6.x timing)
 Event: On start of layout
   Condition: GameMode = "Speedrun"
-    Action: PlatformerPhysics -> Set contact grace to 0 second(s)
+    Action: PhysicsPlatformer -> Set contact grace (seconds) to 0
 
 // Landing sound plays once per real landing
-Trigger: PlatformerPhysics -> On landed
+Trigger: PhysicsPlatformer -> On landed
   Action: Audio -> Play "land" (volume 0 dB)
 ```
 
@@ -1482,9 +1532,38 @@ Trigger: PlatformerPhysics -> On landed
 
 ---
 
+### Use Case 28 - Enemies That Find Their Way (Platformer Navigation Graph)
+
+**Scenario:** An enemy walks and jumps to the player by itself. The **Platformer Navigation Graph** addon finds the route, and Physics Platformer moves the character. They connect automatically.
+
+#### Setup
+
+1. Give the enemy **Physics**, **Physics Platformer** and **Platformer Navigation Graph**.
+2. Give the ground **Physics** (Immovable) and also the built-in **Solid** behavior. The navigation graph finds the level by looking for Solid objects.
+
+#### Event sheet
+```
+Event: System -> Every 1 seconds
+       Enemy.PhysicsPlatformer -> Is on floor
+  Action: Enemy.PlatformerNavigationGraph -> Find path to Player
+```
+
+*Is on floor* matters: a new path in mid-air would interrupt the jump. Don't search much more often than this, or the enemy keeps restarting its run-up.
+
+#### Good to know
+
+- **The arrow keys don't move these characters.** Default controls are turned off for you. If you untick **Auto-Control Movement** on the navigation graph, Default controls works as normal again.
+- **Speed, jump strength, gravity and double jump are read from Physics Platformer** when the layout starts. The Physics world gravity is included.
+- **Portals work**, both instant and gradual. During a gradual portal (a lift or ladder) Physics is paused on the character, so it does not push or get pushed.
+- **Jump-thru platforms work.** The enemy jumps up through them and drops down through them by itself.
+- **Enemies can block each other and the player.** To let them pass through, put the same tag in the Physics **Collision filter tags** of both, and give both objects that instance tag. The example project does this.
+- **Don't name another behavior `Platform`** on these characters. The navigation graph looks for that name.
+
+---
+
 ## 16. C3 Debugger
 
-Platformer Physics integrates with the **C3 built-in debugger**  and separately with the **browser console** when Debug Mode is enabled. Both surfaces show live state.
+Physics Platformer integrates with the **C3 built-in debugger**  and separately with the **browser console** when Debug Mode is enabled. Both surfaces show live state.
 
 ### Debugger panel properties
 
@@ -1493,6 +1572,7 @@ The behavior appears as a collapsible section in the C3 debugger panel. Most pro
 | Property | Editable | Notes |
 |---|---|---|
 | `Enabled` | ✓ toggle | Calls `setEnabled()` - clears all state on disable |
+| `Default controls` | ✓ toggle | Arrow key controls |
 | `Vector X` | read-only | Current horizontal Physics velocity |
 | `Vector Y` | read-only | Current vertical Physics velocity |
 | `Max speed` | ✓ | px/s |
@@ -1505,7 +1585,7 @@ The behavior appears as a collapsible section in the C3 debugger panel. Most pro
 | `Coyote time` | ✓ | Seconds ≥ 0 |
 | `Jump buffer` | ✓ | Seconds ≥ 0 |
 | `Variable jump` | ✓ toggle | |
-| `Jump release damping` | ✓ | 0–1 fraction (0 = instant cut, 1 = no variable height) |
+| `Short jump (%)` | ✓ | 0–100 (0 = instant cut, 100 = no variable height) |
 | `Wall coyote time` | ✓ | Seconds ≥ 0 |
 | `Contact grace (s)` | ✓ | Seconds ≥ 0 (default 0.05) |
 | `Wall jump lock (s)` | ✓ | Seconds ≥ 0 (default 0.15) |
@@ -1543,16 +1623,16 @@ Press **F12** in the browser to open Developer Tools, then switch to the **Conso
 
 ## 17. Save & Load
 
-Platformer Physics fully supports Construct 3's savegame system. All runtime state is serialized:
+Physics Platformer fully supports Construct 3's savegame system. All runtime state is serialized:
 
 - Configuration overrides (max speed, acceleration, gravity, etc.)
 - Contact state (on floor, wall contact side, etc.)
-- Timer values (coyote timer, jump buffer, air time, driven move timer)
+- Timer values (coyote timer, jump buffer, air time, dash timer)
 - Jump state (jumps remaining)
-- Input state (ignore input, enabled)
+- Input state (default controls, ignoring input, enabled)
 - Facing direction
-- Jump release damping
-- Axis freeze state (frozen X, frozen Y)
+- Short jump (%)
+- Frozen movement (horizontal, vertical)
 - Contact grace duration
 - Wall jump input lock (duration, remaining time, and any wall-jump push still easing off)
 
@@ -1564,27 +1644,27 @@ No extra events are needed - `_saveToJson` and `_loadFromJson` handle everything
 
 ## 18. Tips and Common Mistakes
 
-- **Physics behavior is mandatory.** If the object doesn't have a Physics behavior, Platformer Physics disables itself and logs a warning. Check the console if nothing is working.
+- **Physics behavior is mandatory.** If the object doesn't have a Physics behavior, Physics Platformer disables itself and logs a warning. Check the console if nothing is working.
 
-- **Set Physics friction to 0.** Non-zero friction fights the acceleration model and causes sluggish, inconsistent movement. Let Platformer Physics own horizontal velocity entirely.
+- **Leave Set up Physics ticked.** It sets Prevent rotation on, Friction 0 and Elasticity 0 for you. Friction slows the character down and makes it stick to walls, and without Prevent rotation it tips over.
+
+- **Untick Default controls on enemies.** Otherwise they follow the arrow keys together with the player. Enemies with Platformer Navigation Graph don't need this.
 
 - **Set Physics linear damping to 0.** Damping counteracts the acceleration and deceleration curves, making the character feel "floaty" in ways the properties can't compensate for.
 
-- **Set Prevent Rotation to true.** Without this, the character capsule spins on impact, causing erratic behavior and visual glitches.
-
 - **Don't mix `SetVectorY` with jump inputs on the same tick.** `SetVectorY` runs after the jump impulse and will overwrite it.
 
-- **All timers use instance delta time.** Every timer (floor coyote, wall coyote, jump buffer, air time, and driven move) advances using `instance.dt`, the instance-level delta time. This means they all respect both the global timescale *and* any per-instance timescale set on that specific object. In slow-motion they all stretch proportionally, which usually feels correct. Contact grace and the wall jump input lock are measured in seconds of instance time too.
+- **All timers use instance delta time.** Every timer (floor coyote, wall coyote, jump buffer, air time, and dash) advances using `instance.dt`, the instance-level delta time. This means they all respect both the global timescale *and* any per-instance timescale set on that specific object. In slow-motion they all stretch proportionally, which usually feels correct. Contact grace and the wall jump input lock are measured in seconds of instance time too.
 
-- **Adjust contact grace for unusual surfaces.** The default grace of 0.05 seconds (~3 frames at 60 fps) suits most character shapes. If you see `OnLanded` / `OnFallenOff` jittering on a specific surface, increase it to 0.07–0.1. If you need contact state to clear as fast as possible (e.g. a character that must detect leaving a surface within one frame), set it to 0. Use the `Set contact grace` action at runtime or read the current value with `ContactGrace`.
+- **Adjust contact grace for unusual surfaces.** The default grace of 0.05 seconds (~3 frames at 60 fps) suits most character shapes. If you see On landed / On fell off ledge firing repeatedly on a specific surface, increase it to 0.07–0.1. If you need contact state to clear as fast as possible (e.g. a character that must detect leaving a surface within one frame), set it to 0. Use **Set advanced setting** (contact grace) at runtime.
 
 - **Steep slopes may misclassify as walls.** The contact classifier uses normalized half-extent comparison biased by **Slope Tolerance** (default 0.35). Increasing Slope Tolerance reclassifies contacts closer to 45° as floor rather than wall, which helps on gentle slopes. For very steep terrain the most reliable fix remains adjusting the Physics collision shape: a body clearly taller than it is wide produces an unambiguous floor/wall separation.
 
-- **The Physics collision shape matters.** A box, capsule, or rounded rectangle all work. A plain box can catch on seams between floor tiles (chamfer its bottom corners); a circle can slide off slopes and rarely registers walls. The collision shape directly affects contact point positions, which drive floor/wall/ceiling detection.
+- **The Physics collision shape matters.** A box, capsule, or rounded rectangle all work. A plain box can catch on tiles that do not line up; a circle can slide off slopes and rarely registers walls. The collision shape directly affects contact point positions, which drive floor/wall/ceiling detection.
 
 - **`SimulateControl("Stop")` is different from the `Stop` action.** `SimulateControl("Stop")` sets a flag that zeroes velocity during the tick processing. The `Stop` action immediately zeroes velocity via `setVelocity(0, 0)`. Use `Stop` for instant halts; use `SimulateControl("Stop")` to integrate with the tick pipeline.
 
-- **Wall jump feels like it climbs the wall?** Holding toward the wall right after a wall jump steers the character back onto it. The **Wall Jump Input Lock** property (default 0.15s) ignores that input briefly; raise it for a wider arc, or set it to 0 to allow immediate steering back.
+- **Wall jump feels like it climbs the wall?** Holding toward the wall right after a wall jump steers the character back onto it. The **Wall jump lock** property (default 0.15s) ignores that input briefly; raise it for a wider arc, or set it to 0 to allow immediate steering back.
 
 - **Gravity property is additive.** It stacks on top of Physics world gravity. If you set both to non-zero values, the character falls faster than other Physics objects. Set one or the other to zero unless you deliberately want heavier-feeling characters.
 
@@ -1592,16 +1672,16 @@ No extra events are needed - `_saveToJson` and `_loadFromJson` handle everything
 
 ## 19. Scripting Interface
 
-Platformer Physics exposes a full public method API callable from **C3 Script events** or any `.js` project file. Every action ACE has a matching method you can call directly on the behavior instance, no event sheet required.
+Physics Platformer exposes a full public method API callable from **C3 Script events** or any `.js` project file. Every action ACE has a matching method you can call directly on the behavior instance, no event sheet required.
 
 ### Accessing the behavior from script
 
 ```js
 // Get the behavior instance (name must match what the user assigned in the project)
-const beh = playerInst.behaviors.PlatformerPhysics;
+const beh = playerInst.behaviors.PhysicsPlatformer;
 ```
 
-> The key `PlatformerPhysics` is whatever the behavior is named in the project's Properties Bar. If the user renamed it, use that name instead.
+> The key `PhysicsPlatformer` is whatever the behavior is named in the project's Properties Bar. If the user renamed it, use that name instead.
 
 ---
 
@@ -1617,6 +1697,7 @@ beh.setMaxFallSpeed(1200);     // terminal falling speed in px/s
 beh.setCoyoteTime(0.15);       // floor coyote time in seconds (0 = disabled)
 beh.setJumpBuffer(0.12);       // jump buffer in seconds (0 = disabled)
 beh.setDebugMode(true);        // enable/disable console debug output
+beh.setAdvancedSetting("coyote_time", 0.15); // the same settings by name, as in Set advanced setting
 beh.setContactGrace(0.05);     // seconds a contact must be absent before its state clears (default 0.05)
 ```
 
@@ -1625,8 +1706,10 @@ beh.setContactGrace(0.05);     // seconds a contact must be absent before its st
 ### Jumping methods
 
 ```js
+beh.fallThrough();              // drop down through a jump-thru platform
 beh.resetJumps();               // restore all jumps as if just landed
 beh.setMaxJumps(2);             // 1 = single, 2 = double, etc.
+beh.setAbilityEnabled("double_jump", true); // or "wall_sliding", "wall_jump", "variable_jump", "slope_sliding"
 beh.setJumpReleaseDamping(30);  // 0–100: % of upward velocity kept on early release
 beh.setWallJump(true);          // enable wall jumping
 beh.setWallJumpStrength(500);   // horizontal impulse of a wall jump (px/s)
@@ -1635,6 +1718,7 @@ beh.setWallSlideSpeed(100);     // max fall speed while wall sliding (px/s)
 beh.setWallCoyoteTime(0.1);     // wall coyote time in seconds (0 = disabled)
 beh.setWallJumpLock(0.15);      // seconds input toward the wall is ignored after a wall jump (0 = no lock)
 beh.setVariableJumpHeight(true); // enable/disable variable jump height
+beh.setSlideOnSlopes(true);     // slide down solid slopes (false = stand still)
 ```
 
 ---
@@ -1644,7 +1728,8 @@ beh.setVariableJumpHeight(true); // enable/disable variable jump height
 ```js
 beh.setEnabled(false);          // disable the entire behavior
 beh.setOnFloor(true);           // override floor state this tick (call every tick to sustain)
-beh.setIgnoreInput(true);       // suppress SimulateControl input
+beh.setIgnoreInput(true);       // ignore all controls
+beh.setDefaultControls(false);  // turn the arrow keys off
 beh.setFreezeAxis(0, true);     // 0 = Horizontal, 1 = Vertical, 2 = Both
 beh.setVelocity(150, 0);          // set both velocity components (px/s)
 beh.setVectorX(150);            // set X only, Y unchanged
@@ -1733,9 +1818,9 @@ beh.IsMoving()             // true if speed > 0.5 px/s
 beh.CanJump()              // true if a jump is currently possible
 beh.IsEnabled()            // true if the behavior is active
 beh.IsIgnoringInput()      // true if input suppression is on
-beh.IsAbilityEnabled(0)    // 0=CoyoteTime, 1=WallSliding, 2=WallJump, 3=VariableJump
+beh.IsAbilityEnabled(0)    // 0=CoyoteTime, 1=WallCoyoteTime, 2=WallSlide, 3=WallJump, 4=VariableJump, 5=DoubleJump, 6=SlideOnSlopes
 beh.IsAxisFrozen(0)        // 0=Horizontal, 1=Vertical
-beh.IsDrivenMoving()       // true if driven move input-lock is active
+beh.IsDrivenMoving()       // true while a dash (drivenVelocity) is active
 beh.IsAnimMode(0)          // 0=Idle, 1=Moving, 2=Jumping, 3=Falling, 4=WallSliding, 5=Disabled
 ```
 
@@ -1782,7 +1867,7 @@ runtime.addEventListener("tick", () => {
 
 // Typical usage in a Script event:
 function onPlayerHit(playerInst, hitDirection) {
-  const beh = playerInst.behaviors.PlatformerPhysics;
+  const beh = playerInst.behaviors.PhysicsPlatformer;
 
   // Light hit - player keeps some control
   if (hitStrength === "light") {
@@ -1800,7 +1885,7 @@ function onPlayerHit(playerInst, hitDirection) {
 
 ```js
 function applyDifficultySettings(playerInst, difficulty) {
-  const beh = playerInst.behaviors.PlatformerPhysics;
+  const beh = playerInst.behaviors.PhysicsPlatformer;
   if (difficulty === "easy") {
     beh.setMaxSpeed(220);
     beh.setAcceleration(2000);
@@ -1820,7 +1905,7 @@ function applyDifficultySettings(playerInst, difficulty) {
 ```js
 // Every tick: drive AI enemy using simulateControl
 function tickEnemy(enemyInst, targetX) {
-  const beh = enemyInst.behaviors.PlatformerPhysics;
+  const beh = enemyInst.behaviors.PhysicsPlatformer;
   const dx  = targetX - enemyInst.x;
 
   if (dx > 10)       beh.simulateControl("right");
@@ -1844,7 +1929,82 @@ function tickEnemy(enemyInst, targetX) {
 
 ---
 
-## 20. Upgrading from 1.6.x
+## 20. Upgrading to 2.0
+
+Existing projects keep working: no action, condition or expression was removed, and your property values carry over.
+
+### Check these two things after updating
+
+| New property | Default in existing projects | What to do |
+|---|---|---|
+| **Default controls** | On | Untick it on **enemies** and other characters the player should not steer, or they follow the arrow keys. Your own Simulate control events keep working next to it |
+| **Set up Physics** | On | Untick it if you chose your own Friction, Elasticity or Prevent rotation for the character |
+
+### What feels different
+
+- The jump from the floor is lost once coyote time runs out. Before, a character with one jump could walk off a ledge and still jump in mid-air. Set **Max jumps** to 2 if you want that.
+- **Set max jumps** changes the jumps left at once, not only after landing.
+- Jumping up past the edge of a ledge, or next to a low wall, no longer cuts the jump short.
+- **Set vector Y**, **Push** and **Dash** can now lift a character that stands on the floor. Before, most of the upward speed was lost, so lower the values if you had raised them to make up for it.
+- **Vector Y** and **Speed** are 0 while standing still, like Platform. Before, they showed a small number.
+- The character no longer slides down solid slopes, and walks up them at full speed. Tick **Slide on slopes** to get the old behavior back.
+- The character stays on solid floors that move up or down. Before, it dropped off lowering floors and could not jump from them. Remove events that worked around this.
+- The character no longer catches on the seams between tiles. If you cut the corners of its collision polygon for this, you can keep it that way.
+- Platforms with both **Physics** and the built-in **Jump-thru** behavior are now one-way for the character. Before, they were solid from every side.
+
+### Actions, conditions and expressions that were combined
+
+The old ones are deprecated: they are hidden in the picker and still work in existing events.
+
+| Deprecated | Use instead |
+|---|---|
+| Set contact grace duration | **Set advanced setting** |
+| Set coyote time | **Set advanced setting** |
+| Set debug mode | Debug mode property |
+| Set jump buffer | **Set advanced setting** |
+| Set jump release damping | **Set advanced setting** |
+| Set on ceiling | **Set vector Y** with 0 to stop a jump |
+| Set variable jump height | **Set ability** |
+| Set vector | **Set vector X** and **Set vector Y** |
+| Set wall coyote time | **Set advanced setting** |
+| Set wall jump | **Set ability** |
+| Set wall jump input lock | **Set advanced setting** |
+| Set wall jump strength | **Set advanced setting** |
+| Set wall slide | **Set ability** |
+| Set wall slide speed | **Set advanced setting** |
+| Compare speed | **Compare speed** |
+| Compare vector X | **Compare speed** with Vector X |
+| Compare vector Y | **Compare speed** with Vector Y |
+| Compare animation mode | **Is moving**, **Is jumping**, **Is falling** or **Is wall sliding**, or the AnimMode expression |
+| Is on ceiling | **On hit ceiling** |
+| On double jumped | **On jump** with double jump |
+| On jumped | **On jump** |
+| On wall jumped | **On jump** with wall jump |
+| `ContactGrace` | Set with **Set advanced setting** |
+| `FloorNormalX` | `cos(FloorNormalAngle)` |
+| `FloorNormalY` | `sin(FloorNormalAngle)` |
+| `WallContactSide` | **Is by wall** |
+| `WallCoyoteTimer` | **On moved off wall** |
+
+### Renamed
+
+The same action or condition with a more familiar name. Existing events show the new name.
+
+| Before | Now |
+|---|---|
+| Apply impulse | Push |
+| Set driven move | Dash |
+| Is driven moving | Is dashing |
+| Set freeze axis / Is axis frozen | Set frozen / Is frozen |
+| Set ignore input | Set ignoring input |
+| Is on wall | Is by wall |
+| On facing changed | On turned around |
+| On fallen off | On fell off ledge |
+| On left wall contact | On moved off wall |
+
+---
+
+## 21. Upgrading from 1.6.x
 
 Installing 1.7.0 over 1.6.x is safe for existing projects:
 

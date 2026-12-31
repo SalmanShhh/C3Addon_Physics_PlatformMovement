@@ -1,12 +1,12 @@
 export const config = {
   listName: "Set vector X",
-  displayText: "Set vector X to {0}",
-  description: "Directly set the horizontal Physics velocity (px/s).",
+  displayText: "{my}: Set vector X to {0}",
+  description: "Set the horizontal speed. Positive moves right, negative moves left.",
   params: [
     {
       id: "vectorX",
       name: "Vector X",
-      desc: "New horizontal velocity in px/s.",
+      desc: "Horizontal speed, in pixels per second.",
       type: "number",
       initialValue: "0",
     },

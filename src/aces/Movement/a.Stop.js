@@ -1,7 +1,7 @@
 export const config = {
   listName: "Stop",
-  displayText: "Stop",
-  description: "Instantly stop all movement.",
+  displayText: "{my}: Stop",
+  description: "Stop all movement at once.",
   params: [],
 };
 

@@ -1,10 +1,26 @@
 import { id, addonType, properties } from "../../config.caw.js";
 import AddonTypeMap from "../../template/addonTypeMap.js";
+import { attachNavigationGraph } from "./navigationGraph.js";
+import { JumpThruFloor, LEAVE_SPEED, getStepGravity } from "./jumpThru.js";
+import { SlopeFloor } from "./slope.js";
+import { MovingFloor } from "./movingFloor.js";
+import { crossSeam } from "./seam.js";
 
-// Property id → position in _getInitProperties()
-const PROP_INDEX = Object.fromEntries(properties.map((p, i) => [p.id, i]));
+// Property rows that only organise the Properties Bar and hold no value.
+const NON_VALUE_TYPES = ["group", "link", "info"];
+const VALUE_PROPS = properties.filter((p) => !NON_VALUE_TYPES.includes(p.type));
 
+// Property id → position in _getInitProperties(). Construct leaves group rows
+// out of that array; the length check covers builds that include them.
+function getPropIndex(valueCount) {
+  const list = valueCount >= properties.length ? properties : VALUE_PROPS;
+  return Object.fromEntries(list.map((p, i) => [p.id, i]));
+}
 
+// Default controls: the same keys as the built-in Platform behavior.
+const KEY_LEFT = "ArrowLeft";
+const KEY_RIGHT = "ArrowRight";
+const KEY_JUMP = "ArrowUp";
 
 export default function (parentClass) {
   return class extends parentClass {
@@ -18,7 +34,8 @@ export default function (parentClass) {
       // positional, so look each value up by its config.caw.js id; reordering
       // properties there can't desync these reads.
       const values = this._getInitProperties();
-      const prop = (propId) => values[PROP_INDEX[propId]];
+      const propIndex = getPropIndex(values.length);
+      const prop = (propId) => values[propIndex[propId]];
       this._debugMode        = prop("debugMode");
       this._maxSpeed         = prop("maxSpeed");
       this._acceleration     = prop("acceleration");
@@ -38,6 +55,9 @@ export default function (parentClass) {
       this._wallJumpLock     = prop("wallJumpLock");
       this._variableJump     = prop("variableJumpHeight");
       this._jumpReleaseDamping = prop("jumpReleaseDamping") / 100;
+      this._defaultControls  = !!prop("defaultControls");
+      this._setupPhysics     = !!prop("setupPhysics");
+      this._slideOnSlopes    = !!prop("slideOnSlopes");
       const initiallyEnabled = prop("enabled");
 
       // Runtime state — contact classification
@@ -82,7 +102,13 @@ export default function (parentClass) {
       this._lastWallSide = 0;
       this._wasFalling = false;
       this._isWallSliding = false;
+      this._noCoyote = false;     // left the floor with Fall through or an upward push
+      this._launched = false;     // jumped or pushed up, and the floor contact may still be there
       this._justJumped = false;   // true on the tick a jump fires; prevents coyote timer starting
+      this._lastJumpType = "floor"; // "floor", "double" or "wall"; read by the On jump trigger
+      // In the air without having jumped: once coyote time runs out, the jump
+      // that belonged to the floor is lost and only extra jumps remain.
+      this._floorJumpPending = true;
       this._wallJumpLockTimer = 0; // seconds left ignoring input toward the wall just jumped from
       this._wallJumpLockDir = 0;   // direction pushed away from the wall (1 = right, -1 = left)
       this._wallJumpOverspeed = false; // wall jump kick above Max Speed is still easing off
@@ -100,12 +126,110 @@ export default function (parentClass) {
       this._drivenVx = 0;
       this._simulatedJumpHeld = false;
       this._prevSimulatedJumpHeld = false;
+      this._fullJump = false; // letting go of jump early does not shorten this jump
+
+      // Default controls — keys currently held
+      this._keyLeft = false;
+      this._keyRight = false;
+      this._keyJump = false;
+      this._keyJumpPressed = false; // latched so a tap shorter than a tick still jumps
+      this._onKeyDown = (e) => this._handleKey(e, true);
+      this._onKeyUp = (e) => this._handleKey(e, false);
+      this._onFocusLost = () => this._releaseKeys();
+      this._onPreTick = () => {
+        if (!this._enabled || !this._phys) return;
+        this._detectLaunch();
+        this._movingFloor.beforeStep(this._onFloor && !this._launched && !this._jumpThru.floor, this._slopeFloor.slope);
+        this._slopeFloor.beforeStep();
+      };
 
       // Events
       this.events = {};
 
-      // Enable ticking
-      this._setTicking(true);
+      // Vertical velocity last applied, and how much of it only counters
+      // gravity while standing. See vectorY.
+      this._appliedVy = 0;
+      this._standingVy = 0;
+      this._slopeFloor = new SlopeFloor(this);
+
+      // Move after all behaviors have ticked, like the built-in Platform
+      // behavior: Physics has stepped and moving platforms have moved.
+      this._setPostTicking(true);
+    }
+
+    _postCreate() {
+      // A character the navigation graph moves must not follow the arrow keys.
+      if (attachNavigationGraph(this)) this._defaultControls = false;
+
+      this._jumpThru = new JumpThruFloor(this);
+      this._movingFloor = new MovingFloor(this);
+      const physics = this._findPhysics();
+      if (physics) this._jumpThru.connect(physics);
+
+      const runtime = this.runtime;
+      runtime.addEventListener("keydown", this._onKeyDown);
+      runtime.addEventListener("keyup", this._onKeyUp);
+      runtime.addEventListener("pretick", this._onPreTick);
+      // A key released while the game is not focused sends no keyup.
+      runtime.addEventListener("suspend", this._onFocusLost);
+      if (typeof window !== "undefined") window.addEventListener("blur", this._onFocusLost);
+    }
+
+    // Runs before Physics steps. A standing character whose upward speed grew
+    // since its last tick was pushed: Set vector Y, Push, Dash or a Physics
+    // impulse. It must leave the floor, unlike one bouncing or walking uphill.
+    _detectLaunch() {
+      if (!this._wasOnFloor || this._justJumped) return;
+      const vy = this._phys.getVelocityY();
+      if (vy < 0 && vy < this._appliedVy - LEAVE_SPEED) this._launched = true;
+    }
+
+    _handleKey(e, isDown) {
+      switch (e.code || e.key) {
+        case KEY_LEFT:
+          this._keyLeft = isDown;
+          break;
+        case KEY_RIGHT:
+          this._keyRight = isDown;
+          break;
+        case KEY_JUMP:
+          // Key repeat must not count as a new press.
+          if (isDown && e.repeat) break;
+          this._keyJump = isDown;
+          if (isDown) this._keyJumpPressed = true;
+          break;
+      }
+    }
+
+    _releaseKeys() {
+      this._keyLeft = false;
+      this._keyRight = false;
+      this._keyJump = false;
+      this._keyJumpPressed = false;
+    }
+
+    // Feed held keys through simulateControl so default controls, events and
+    // scripts all follow the same path.
+    _applyDefaultControls() {
+      if (this._defaultControls) {
+        if (this._keyLeft) this.simulateControl("left");
+        if (this._keyRight) this.simulateControl("right");
+        // Released and pressed again within one tick still counts as a new press.
+        if (this._keyJumpPressed) this._prevSimulatedJumpHeld = false;
+        if (this._keyJump || this._keyJumpPressed) this.simulateControl("jump");
+      }
+      this._keyJumpPressed = false;
+    }
+
+    // Find the Physics behavior on the same object, whatever it was named.
+    _findPhysics() {
+      const behaviors = this.instance.behaviors;
+      const isPhysics = (b) => !!b && typeof b.getContactCount === "function" && typeof b.setVelocity === "function";
+      if (isPhysics(behaviors["Physics"])) return behaviors["Physics"];
+      for (const name of Object.getOwnPropertyNames(behaviors)) {
+        if (isPhysics(behaviors[name])) return behaviors[name];
+      }
+      return null;
     }
 
     _trigger(method) {
@@ -145,27 +269,30 @@ export default function (parentClass) {
       }
     }
 
-    _tick() {
+    _postTick() {
       const dt = this.instance.runtime.dt;
 
       // Locate Physics sibling on the first tick (this.instance not available in constructor).
       if (!this._phys) {
-        this._phys = this.instance.behaviors["Physics"] ?? null;
+        this._phys = this._findPhysics();
         if (!this._phys) {
-          for (const b of Object.values(this.instance.behaviors)) {
-            if (b.behaviorType && b.behaviorType.name === "Physics") {
-              this._phys = b;
-              break;
-            }
+          if (this._enabled) {
+            console.warn(`[Physics Platformer] '${this.instance.objectType?.name}' also needs the Physics behavior. Add it to the object, then try again.`);
           }
-        }
-        if (!this._phys) {
-          console.warn("[PlatformerPhysics] Physics behavior not found on instance. Disabling.");
           this._enabled = false;
+        } else if (this._setupPhysics) {
+          // The Physics settings every platformer character needs: stay
+          // upright, don't stick to walls and don't bounce.
+          this._phys.isPreventRotation = true;
+          this._phys.friction = 0;
+          this._phys.elasticity = 0;
         }
       }
 
       if (!this._enabled || !this._phys) return;
+
+      // ── DEFAULT CONTROLS ────────────────────────────────────────────────
+      this._applyDefaultControls();
 
       // ── SIMULATED JUMP AUTO-RELEASE ─────────────────────────────────────
       if (this._prevSimulatedJumpHeld && !this._simulatedJumpHeld) {
@@ -203,6 +330,7 @@ export default function (parentClass) {
         cdx[i] = this._phys.getContactX(i) - instCX;
         cdy[i] = this._phys.getContactY(i) - instCY;
       }
+      const seam = crossSeam(this, cdx, cdy);
 
       // Face-pair tolerances: two contacts lie on the same vertical face when
       // their x matches within sameEpsX and their y differs by at least
@@ -214,6 +342,9 @@ export default function (parentClass) {
 
       let floorSumX = 0;
       let floorSumY = 0;
+      let floorUnderBody = false;
+      let floorAtLeftCorner = false;
+      let floorAtRightCorner = false;
       for (let i = 0; i < contactCount; i++) {
         const dx = cdx[i];
         const dy = cdy[i];
@@ -252,7 +383,10 @@ export default function (parentClass) {
         // means a vertical face (wall), a shared y a horizontal one (floor or
         // ceiling). Only near-corner contacts whose siblings point one way
         // are reclassified; everything else keeps the rule above unchanged.
-        if (normDx >= 0.75 && normDy >= 0.75) {
+        // The vertical limit is lower because the top of a wall shorter than
+        // the character touches part-way up its side: from 0.65 to 0.75 that
+        // contact used to read as a ceiling and blocked jumping.
+        if (normDx >= 0.75 && normDy >= 0.5) {
           let verticalFace = false;
           let horizontalFace = false;
           for (let j = 0; j < contactCount; j++) {
@@ -280,10 +414,38 @@ export default function (parentClass) {
             this._floorContactCount++;
             floorSumX += dx;
             floorSumY += dy;
+            if (normDx < 0.75) floorUnderBody = true;
+            else if (dx < 0) floorAtLeftCorner = true;
+            else floorAtRightCorner = true;
           } else {
             this._onCeiling = true;
           }
         }
+      }
+
+      // ── WALL SEAM ─────────────────────────────────────────────────────────────
+      // The edge of the next block in a wall is no floor or ceiling.
+      if (seam === "left" || seam === "right") {
+        this._onFloor = false;
+        this._onCeiling = false;
+        this._floorContactCount = 0;
+        if (seam === "left") this._onWallLeft = true;
+        else this._onWallRight = true;
+      }
+
+      // ── LEDGE LIP ─────────────────────────────────────────────────────────────
+      // Jumping while pressed against a ledge: as the feet pass its top edge,
+      // the last contact sits at one bottom corner and looks like floor, which
+      // would land the character and cut the jump short. Rising through the air
+      // with a contact at a single corner is still a wall.
+      if (
+        this._onFloor && !this._wasOnFloor && !floorUnderBody &&
+        floorAtLeftCorner !== floorAtRightCorner && this._phys.getVelocityY() < -50
+      ) {
+        this._onFloor = false;
+        this._floorContactCount = 0;
+        if (floorAtLeftCorner) this._onWallLeft = true;
+        else this._onWallRight = true;
       }
 
       // ── FLOOR NORMAL ──────────────────────────────────────────────────────────
@@ -301,6 +463,38 @@ export default function (parentClass) {
           this._floorNormalX = nx / len;
           this._floorNormalY = ny / len;
         }
+      }
+
+      // ── JUMP-THRU PLATFORMS ─────────────────────────────────────────────
+      const wallSide = (this._onWallRight ? 1 : 0) - (this._onWallLeft ? 1 : 0);
+      const onJumpThru = this._jumpThru.update(this._onFloor, wallSide);
+      if (onJumpThru) {
+        this._onFloor = true;
+        [this._floorNormalX, this._floorNormalY] = this._jumpThru.normal;
+      }
+      const isStanding = this._onFloor; // without the grace below
+
+      // ── JUMPED OR PUSHED UP OFF THE FLOOR ───────────────────────────────
+      if (this._launched) {
+        // Physics can report the floor contact for a few more ticks.
+        if (this._onFloor && this._phys.getVelocityY() < -LEAVE_SPEED) this._onFloor = false;
+        else this._launched = false;
+        this._floorMissTime = Infinity; // no grace
+        this._noCoyote = true;
+      }
+
+      // ── SOLID SLOPES ────────────────────────────────────────────────────
+      // The gravity Physics and this behavior add in one tick.
+      const gravityStep = getStepGravity(this) + this._gravity * dt;
+      let slopeVx = null;
+      if (this._slideOnSlopes || onJumpThru || this._launched) {
+        if (this._slopeFloor.pushX) slopeVx = this.vectorX;
+        this._slopeFloor.reset();
+      } else {
+        const isBlocked = this._onWallLeft || this._onWallRight || this._onCeiling;
+        // Where a slope meets a wall, the foot on the slope looks like part of the wall.
+        if (isBlocked && !this._onFloor && this._slopeFloor.isCarrying(gravityStep)) this._onFloor = true;
+        slopeVx = this._slopeFloor.update(this._onFloor, isBlocked, gravityStep);
       }
 
       // ── CONTACT ANTI-JITTER ──────────────────────────────────────────────────
@@ -370,6 +564,7 @@ export default function (parentClass) {
           this._jumpsRemaining = this._maxJumps;
           this._coyoteTimer = 0;
           this._airTime = 0;
+          this._floorJumpPending = false;
           this._trigger("OnLanded");
         }
         this._wasOnFloor = true;
@@ -377,9 +572,16 @@ export default function (parentClass) {
         this._coyoteTimer = Math.max(0, this._coyoteTimer - this.instance.dt);
         if (this._wasOnFloor && !this._justJumped) {
           // Fallen off a ledge (not a deliberate jump)
-          this._coyoteTimer = this._coyoteTime;
+          this._coyoteTimer = this._noCoyote ? 0 : this._coyoteTime;
+          this._floorJumpPending = true;
           this._trigger("OnFallenOff");
         }
+        if (this._floorJumpPending && this._coyoteTimer <= 0) {
+          // Too late for the jump from the floor; only extra jumps are left.
+          this._jumpsRemaining = Math.min(this._jumpsRemaining, Math.max(0, this._maxJumps - 1));
+          this._floorJumpPending = false;
+        }
+        this._noCoyote = false;
         this._justJumped = false;  // clear after the floor→air transition check
         this._wasOnFloor = false;
       }
@@ -437,7 +639,7 @@ export default function (parentClass) {
       }
 
       // ── HORIZONTAL MOVEMENT ─────────────────────────────────────────────
-      let vx = this._phys.getVelocityX();
+      let vx = slopeVx ?? this._phys.getVelocityX();
       const prevSpeedX = Math.abs(vx);
 
       if (!inDriven) {
@@ -493,7 +695,7 @@ export default function (parentClass) {
       }
 
       // ── JUMP LOGIC ─────────────────────────────────────────────────────
-      let currentVy = this._phys.getVelocityY();
+      let currentVy = this._slopeFloor.settle(this._phys.getVelocityY());
       let jumped = false;
       let isWallJump = false;
 
@@ -521,6 +723,7 @@ export default function (parentClass) {
           this._wasOnWall = false; // prevent OnLeftWallContact from firing next tick
           this._jumpBufferTimer = 0;
           this._justJumped = true;
+          this._lastJumpType = "wall";
           // Expire grace on all contacts so the character immediately enters
           // the airborne state — prevents the grace window from stalling the
           // floor/wall → air transition for 2 extra frames after the jump.
@@ -529,6 +732,7 @@ export default function (parentClass) {
           this._wallRMissTime = this._contactGrace + 1;
           this._trigger("OnWallJumped");
           this._trigger("OnJumped");
+          this._trigger("OnJump");
         }
         // Floor / coyote / multi-jump
         else if (this._onFloor || this._coyoteTimer > 0 || this._jumpsRemaining > 0) {
@@ -540,16 +744,22 @@ export default function (parentClass) {
           this._floorMissTime = this._contactGrace + 1; // expire grace immediately
           this._coyoteTimer = 0;
           this._jumpBufferTimer = 0;
+          this._floorJumpPending = false;
+          this._lastJumpType = jumpIndex >= 2 ? "double" : "floor";
           this._trigger("OnJumped");
           if (jumpIndex >= 2) {
             this._trigger("OnDoubleJumped");
           }
+          this._trigger("OnJump");
         }
       }
 
       // ── VARIABLE JUMP HEIGHT ────────────────────────────────────────────
-      if (this._variableJump && this._jumpInputReleased && currentVy < 0) {
-        currentVy *= this._jumpReleaseDamping;
+      if (this._jumpInputReleased) {
+        if (this._variableJump && !this._fullJump && currentVy < 0) {
+          currentVy *= this._jumpReleaseDamping;
+        }
+        this._fullJump = false;
       }
 
       // ── CEILING BONK ────────────────────────────────────────────────────
@@ -566,6 +776,7 @@ export default function (parentClass) {
       }
 
       // ── GRAVITY ─────────────────────────────────────────────────────────
+      const vyBeforeGravity = currentVy;
       if (this._gravity !== 0) {
         currentVy += this._gravity * dt;
       }
@@ -608,13 +819,35 @@ export default function (parentClass) {
 
       // ── APPLY VELOCITY ──────────────────────────────────────────────────
       if (this._freezeX) vx = 0;
-      if (this._freezeY) currentVy = 0;
+      if (this._freezeY) {
+        // In the air, also cancel the gravity Physics adds, or the character
+        // would slowly sink.
+        currentVy = this._onFloor && !jumped ? 0 : -getStepGravity(this);
+      }
+      if (jumped) {
+        // Off the floor at once, like Platform.
+        this._jumpThru.leave();
+        this._slopeFloor.reset();
+        this._launched = true;
+        this._onFloor = false;
+      }
+      else if (onJumpThru) currentVy = this._jumpThru.hold();
+
+      // Frozen on a slope is the same as standing still on it.
+      const onSlope = this._slopeFloor.slope !== 0 && !jumped && (!this._freezeY || vx === 0);
+      if (onSlope) [vx, currentVy] = this._slopeFloor.walk(vx, gravityStep);
       this._phys.setVelocity(vx, currentVy);
+      this._appliedVy = currentVy;
+      if (this._freezeY) this._standingVy = currentVy;
+      else this._standingVy = !isStanding || jumped ? 0 : currentVy - (onJumpThru || onSlope ? 0 : vyBeforeGravity);
 
       // ── CONSUME FLOOR JUMP COUNT ON LEAVING FLOOR ───────────────────────
       if (!this._onFloor && this._wasOnFloor === false && jumped) {
         // Already decremented above
       }
+
+      // ── MOVING SOLID FLOORS ─────────────────────────────────────────────
+      this._movingFloor.afterStep(this._onFloor && !onJumpThru, this._slopeFloor.slope);
 
       // ── DEBUG ───────────────────────────────────────────────────────────
       if (this._debugMode) {
@@ -633,6 +866,13 @@ export default function (parentClass) {
     }
 
     _release() {
+      this._isReleased = true;
+      const runtime = this.runtime;
+      runtime.removeEventListener("keydown", this._onKeyDown);
+      runtime.removeEventListener("keyup", this._onKeyUp);
+      runtime.removeEventListener("pretick", this._onPreTick);
+      runtime.removeEventListener("suspend", this._onFocusLost);
+      if (typeof window !== "undefined") window.removeEventListener("blur", this._onFocusLost);
       super._release();
     }
 
@@ -673,7 +913,10 @@ export default function (parentClass) {
     // ── Jumping ───────────────────────────────────────────────────────────
 
     /** Restore all jumps as if the character just landed on the floor. */
-    resetJumps() { this._jumpsRemaining = this._maxJumps; }
+    resetJumps() {
+      this._jumpsRemaining = this._maxJumps;
+      this._floorJumpPending = false;
+    }
 
     /**
      * Set what fraction of upward velocity is kept when the jump button is released early.
@@ -683,14 +926,65 @@ export default function (parentClass) {
       this._jumpReleaseDamping = Math.max(0, Math.min(100, percent)) / 100;
     }
 
-    /** Set how many times the character can jump before landing. 1 = normal, 2 = double jump, etc. @param {number} count */
-    setMaxJumps(count) { this._maxJumps = Math.max(0, Math.floor(count)); }
+    /**
+     * Set how many times the character can jump before landing. 1 = normal, 2 = double jump, etc.
+     * Jumps remaining change by the same amount, so a new jump can be used right away.
+     * @param {number} count
+     */
+    setMaxJumps(count) {
+      const maxJumps = Math.max(0, Math.floor(count));
+      const gained = maxJumps - this._maxJumps;
+      this._maxJumps = maxJumps;
+      this._jumpsRemaining = Math.max(0, Math.min(maxJumps, this._jumpsRemaining + gained));
+    }
+
+    /**
+     * Turn an ability on or off.
+     * @param {string} ability - "double_jump", "wall_sliding", "wall_jump", "variable_jump" or "slope_sliding"
+     * @param {boolean} enabled
+     */
+    setAbilityEnabled(ability, enabled) {
+      switch (ability) {
+        case "double_jump":
+          // Keep a higher limit, e.g. a triple jump, when enabling.
+          this.setMaxJumps(enabled ? Math.max(2, this._maxJumps) : Math.min(1, this._maxJumps));
+          break;
+        case "wall_sliding":  this.setWallSlide(enabled); break;
+        case "wall_jump":     this.setWallJump(enabled); break;
+        case "variable_jump": this.setVariableJumpHeight(enabled); break;
+        case "slope_sliding": this.setSlideOnSlopes(enabled); break;
+        default: console.warn(`[Physics Platformer] Unknown ability '${ability}'`);
+      }
+    }
+
+    /**
+     * Change one of the fine-tuning settings.
+     * @param {string} setting - "coyote_time", "jump_buffer", "short_jump", "wall_slide_speed",
+     *   "wall_jump_push", "wall_jump_lock", "wall_coyote_time" or "contact_grace"
+     * @param {number} value
+     */
+    setAdvancedSetting(setting, value) {
+      switch (setting) {
+        case "coyote_time":      this.setCoyoteTime(value); break;
+        case "jump_buffer":      this.setJumpBuffer(value); break;
+        case "short_jump":       this.setJumpReleaseDamping(value); break;
+        case "wall_slide_speed": this.setWallSlideSpeed(value); break;
+        case "wall_jump_push":   this.setWallJumpStrength(value); break;
+        case "wall_jump_lock":   this.setWallJumpLock(value); break;
+        case "wall_coyote_time": this.setWallCoyoteTime(value); break;
+        case "contact_grace":    this.setContactGrace(value); break;
+        default: console.warn(`[Physics Platformer] Unknown setting '${setting}'`);
+      }
+    }
 
     /** Enable or disable the ability to jump off walls. @param {boolean} enabled */
     setWallJump(enabled) { this._wallJump = !!enabled; }
 
     /** Enable or disable sliding down walls by pressing into them while airborne. @param {boolean} enabled */
     setWallSlide(enabled) { this._wallSlide = !!enabled; }
+
+    /** Turn sliding down solid slopes on or off. @param {boolean} enabled */
+    setSlideOnSlopes(enabled) { this._slideOnSlopes = !!enabled; }
 
     /** Set how long (seconds) after leaving a wall a wall jump is still allowed. @param {number} time */
     setWallCoyoteTime(time) { this._wallCoyoteTime = Math.max(0, time); }
@@ -724,6 +1018,7 @@ export default function (parentClass) {
         this._wasOnFloor = false;
         this._isWallSliding = false;
         this._jumpsRemaining = this._maxJumps;
+        this._floorJumpPending = true; // no floor jump when enabled in the air
         this._coyoteTimer = 0;
         this._jumpBufferTimer = 0;
         this._airTime = 0;
@@ -731,6 +1026,7 @@ export default function (parentClass) {
         this._jumpInputPressed = false;
         this._jumpInputReleased = false;
         this._stopInputThisTick = false;
+        this._keyJumpPressed = false;
         // Expired (not zero) so re-enabling mid-air doesn't grant a phantom
         // grace-window landing.
         this._floorMissTime = Infinity;
@@ -738,7 +1034,19 @@ export default function (parentClass) {
         this._wallRMissTime = Infinity;
         this._wallJumpLockTimer = 0;
         this._wallJumpOverspeed = false;
+        this._launched = false;
+        this._slopeFloor.reset();
+        this._jumpThru?.reset();
+        this._movingFloor?.reset();
       }
+    }
+
+    /** Drop down through the jump-thru platform the character is standing on. */
+    fallThrough() {
+      if (!this._jumpThru.drop()) return;
+      this._onFloor = false;
+      this._floorMissTime = Infinity; // no grace: leave the floor at once
+      this._noCoyote = true;
     }
 
     /**
@@ -779,14 +1087,25 @@ export default function (parentClass) {
         this._jumpsRemaining = this._maxJumps;
         this._coyoteTimer = 0;
         this._airTime = 0;
+        this._floorJumpPending = false;
         this._wasOnFloor = true;
         this._floorMissTime = 0;
+        this._launched = false; // this override counts, even right after a jump
       } else {
         // Force the anti-jitter grace to expire so the override takes effect
         // immediately rather than being restored on the next tick.
         this._floorMissTime = this._contactGrace + 1;
       }
     }
+
+    /** Turn the built-in arrow key controls on or off. @param {boolean} enabled */
+    setDefaultControls(enabled) {
+      this._defaultControls = !!enabled;
+      this._keyJumpPressed = false;
+    }
+
+    /** Returns true if the built-in arrow key controls are on. */
+    get isDefaultControls() { return this._defaultControls; }
 
     /** When true, all input (default controls and SimulateControl) is ignored. @param {boolean} ignore */
     setIgnoreInput(ignore) { this._ignoreInput = !!ignore; }
@@ -798,7 +1117,7 @@ export default function (parentClass) {
 
     /** Directly set the horizontal Physics velocity, preserving vertical (px/s). @param {number} vx */
     setVectorX(vx) {
-      if (this._phys) this._phys.setVelocity(vx, this._phys.getVelocityY());
+      if (this._phys) this._phys.setVelocity(vx - this._slopeFloor.pushX, this._phys.getVelocityY());
     }
 
     /** Directly set the vertical Physics velocity, preserving horizontal (px/s). Negative = up. @param {number} vy */
@@ -878,10 +1197,16 @@ export default function (parentClass) {
     // but are not reachable as simple properties from script.
 
     /** Current horizontal Physics velocity (px/s). Positive = right. */
-    get vectorX() { return this._phys ? this._phys.getVelocityX() : 0; }
+    get vectorX() { return this._phys ? this._phys.getVelocityX() + this._slopeFloor.pushX : 0; }
 
-    /** Current vertical Physics velocity (px/s). Positive = down. */
-    get vectorY() { return this._phys ? this._phys.getVelocityY() : 0; }
+    /** Current vertical velocity (px/s). Positive = down. 0 while standing still. */
+    get vectorY() {
+      if (!this._phys) return 0;
+      const vy = this._phys.getVelocityY();
+      // While standing, part of the velocity only presses the character onto
+      // the floor or holds it on a jump-thru. That part is not movement.
+      return Math.abs(vy - this._appliedVy) < 0.05 ? vy - this._standingVy : vy;
+    }
 
     /** Current velocity magnitude (px/s). */
     get speed() { const vx = this.vectorX; const vy = this.vectorY; return Math.sqrt(vx * vx + vy * vy); }
@@ -920,7 +1245,7 @@ export default function (parentClass) {
     get animMode() {
       if (!this._enabled) return "Disabled";
       if (this._isWallSliding) return "Wall sliding";
-      const vx = this._phys ? this._phys.getVelocityX() : 0;
+      const vx = this.vectorX;
       const vy = this._phys ? this._phys.getVelocityY() : 0;
       if (this._onFloor && Math.abs(vx) > 0.5) return "Moving";
       if (this._onFloor) return "Idle";
@@ -1003,6 +1328,10 @@ export default function (parentClass) {
         wallJumpLockTimer: this._wallJumpLockTimer,
         wallJumpLockDir: this._wallJumpLockDir,
         wallJumpOverspeed: this._wallJumpOverspeed,
+        defaultControls: this._defaultControls,
+        slideOnSlopes: this._slideOnSlopes,
+        floorJumpPending: this._floorJumpPending,
+        jumpThru: this._jumpThru.toJson(),
       };
     }
 
@@ -1049,6 +1378,13 @@ export default function (parentClass) {
       this._wallJumpLockTimer = o.wallJumpLockTimer ?? 0;
       this._wallJumpLockDir = o.wallJumpLockDir ?? 0;
       this._wallJumpOverspeed = o.wallJumpOverspeed ?? false;
+      // Added in 2.0.0.0
+      this._defaultControls = o.defaultControls ?? this._defaultControls;
+      this._slideOnSlopes = o.slideOnSlopes ?? this._slideOnSlopes;
+      this._slopeFloor.reset();
+      this._floorJumpPending = o.floorJumpPending ?? false;
+      this._jumpThru.fromJson(o.jumpThru);
+      this._movingFloor.reset();
       // Grace windows are runtime-only: expire them so pre-load contact
       // history can't hold the loaded floor/wall state for extra ticks.
       this._floorMissTime = Infinity;
@@ -1059,7 +1395,8 @@ export default function (parentClass) {
     _getDebuggerProperties() {
       if (!this._phys) return [];
 
-      const [vx, vy] = this._phys.getVelocity();
+      const vx = this.vectorX;
+      const vy = this.vectorY;
       const animMode = this.animMode;
 
       return [
@@ -1067,6 +1404,7 @@ export default function (parentClass) {
           title: `$${this.behaviorType?.name ?? "Physics Platformer"}`,
           properties: [
             { name: "$Enabled",         value: this._enabled,        onedit: v => { this.setEnabled(!!v); } },
+            { name: "$Default controls", value: this._defaultControls, onedit: v => { this.setDefaultControls(!!v); } },
             { name: "$Vector X",        value: vx },
             { name: "$Vector Y",        value: vy },
             { name: "$Max speed",       value: this._maxSpeed,       onedit: v => { this._maxSpeed       = +v; } },
@@ -1075,12 +1413,13 @@ export default function (parentClass) {
             { name: "$Jump strength",   value: this._jumpStrength,   onedit: v => { this._jumpStrength   = +v; } },
             { name: "$Gravity",         value: this._gravity,        onedit: v => { this._gravity        = +v; } },
             { name: "$Max fall speed",  value: this._maxFallSpeed,   onedit: v => { this._maxFallSpeed   = +v; } },
-            { name: "$Max jumps",       value: this._maxJumps,       onedit: v => { this._maxJumps = Math.max(0, Math.floor(+v)); } },
+            { name: "$Max jumps",       value: this._maxJumps,       onedit: v => { this.setMaxJumps(+v); } },
             { name: "$Coyote time",     value: this._coyoteTime,     onedit: v => { this._coyoteTime     = Math.max(0, +v); } },
             { name: "$Wall coyote time", value: this._wallCoyoteTime, onedit: v => { this._wallCoyoteTime = Math.max(0, +v); } },
             { name: "$Jump buffer",     value: this._jumpBuffer,     onedit: v => { this._jumpBuffer     = Math.max(0, +v); } },
             { name: "$Variable jump",   value: this._variableJump,   onedit: v => { this._variableJump   = !!v; } },
-            { name: "$Jump release damping", value: this._jumpReleaseDamping, onedit: v => { this._jumpReleaseDamping = Math.max(0, Math.min(1, +v)); } },
+            { name: "$Short jump (%)", value: this._jumpReleaseDamping * 100, onedit: v => { this.setJumpReleaseDamping(+v); } },
+            { name: "$Slide on slopes", value: this._slideOnSlopes, onedit: v => { this.setSlideOnSlopes(!!v); } },
             { name: "$Jumps remaining", value: this._jumpsRemaining },
             { name: "$Animation mode",  value: animMode },
             { name: "$Contact grace (s)", value: this._contactGrace, onedit: v => { this.setContactGrace(+v); } },

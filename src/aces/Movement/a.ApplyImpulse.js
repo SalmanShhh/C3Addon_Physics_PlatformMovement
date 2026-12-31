@@ -1,19 +1,19 @@
 export const config = {
-  listName: "Apply impulse",
-  displayText: "Apply impulse ({0}, {1})",
-  description: "Add a push to the character's current velocity, they keep control and deceleration tapers it off.",
+  listName: "Push",
+  displayText: "{my}: Push by ({0}, {1})",
+  description: "Add to the current speed while the player keeps control. For a push faster than Max speed, use Dash.",
   params: [
     {
       id: "vx",
-      name: "Vector X",
-      desc: "Horizontal impulse in px/s (positive = right, negative = left).",
+      name: "X",
+      desc: "Speed to add horizontally, in pixels per second. Negative is left.",
       type: "number",
       initialValue: "0",
     },
     {
       id: "vy",
-      name: "Vector Y",
-      desc: "Vertical impulse in px/s (positive = down, negative = up).",
+      name: "Y",
+      desc: "Speed to add vertically, in pixels per second. Negative is up.",
       type: "number",
       initialValue: "0",
     },

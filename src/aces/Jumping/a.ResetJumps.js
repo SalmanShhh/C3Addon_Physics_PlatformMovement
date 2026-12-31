@@ -1,7 +1,7 @@
 export const config = {
   listName: "Reset jumps",
-  displayText: "Reset jumps",
-  description: "Give all jumps back, as if the character just landed.",
+  displayText: "{my}: Reset jumps",
+  description: "Give all jumps back without landing, e.g. after a bounce pad.",
   params: [],
 };
 

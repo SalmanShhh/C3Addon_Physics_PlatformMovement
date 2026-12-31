@@ -1,12 +1,12 @@
 export const config = {
   listName: "Set vector Y",
-  displayText: "Set vector Y to {0}",
-  description: "Directly set the vertical Physics velocity (px/s).",
+  displayText: "{my}: Set vector Y to {0}",
+  description: "Set the vertical speed. Use a negative value to bounce or launch the character upwards.",
   params: [
     {
       id: "vectorY",
       name: "Vector Y",
-      desc: "New vertical velocity in px/s. Use negative values to move upward.",
+      desc: "Vertical speed, in pixels per second. Negative is up.",
       type: "number",
       initialValue: "0",
     },

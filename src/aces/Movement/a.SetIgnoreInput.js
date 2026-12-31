@@ -1,14 +1,14 @@
 export const config = {
-  listName: "Set ignore input",
-  displayText: "Set ignore input to {0}",
-  description: "Block all character input without stopping physics.",
+  listName: "Set ignoring input",
+  displayText: "{my}: Set ignoring input: {0}",
+  description: "Ignore all controls, e.g. during a cutscene. The character still falls and can be pushed.",
   params: [
     {
       id: "ignore",
-      name: "Ignore",
-      desc: "True to ignore all input.",
+      name: "Ignoring",
+      desc: "Tick to ignore controls, untick to respond to them again.",
       type: "boolean",
-      initialValue: "false",
+      initialValue: "true",
     },
   ],
 };

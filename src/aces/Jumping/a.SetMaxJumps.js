@@ -1,14 +1,14 @@
 export const config = {
   listName: "Set max jumps",
-  displayText: "Set max jumps to {0}",
-  description: "How many times the character can jump before touching the ground. Set to 2 to unlock double jump.",
+  displayText: "{my}: Set max jumps to {0}",
+  description: "Set how many jumps are allowed before landing. 2 is a double jump, 3 a triple jump.",
   params: [
     {
       id: "count",
-      name: "Count",
-      desc: "1 = normal, 2 = double jump, etc.",
+      name: "Jumps",
+      desc: "Number of jumps, counting the first one from the floor.",
       type: "number",
-      initialValue: "1",
+      initialValue: "2",
     },
   ],
 };

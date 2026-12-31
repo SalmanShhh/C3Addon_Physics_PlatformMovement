@@ -5,112 +5,114 @@
     "behaviors": {
       "salmanshh_platformer_physics": {
         "name": "Physics Platformer",
-        "description": "Physics-based platformer movement — run, jump, wall-slide, and interact using the built-in Physics behavior.",
+        "description": "Platform movement for Physics objects: run, jump, wall jump and push things around. Add it together with the Physics behavior.",
         "help-url": "https://www.construct.net",
         "aceCategories": {
-          "Configuration": "Configuration",
+          "Deprecated": "Deprecated",
           "Jumping": "Jumping",
           "Movement": "Movement",
-          "Conditions": "Conditions"
+          "Settings": "Settings",
+          "Surfaces": "Floor and walls"
         },
         "properties": {
-          "debugMode": {
-            "name": "Debug Mode",
-            "desc": "Print contact classification and velocity state to the browser console each tick."
-          },
           "maxSpeed": {
-            "name": "Max Speed",
-            "desc": "Maximum horizontal movement speed in px/s."
+            "name": "Max speed",
+            "desc": "The fastest running speed, in pixels per second."
           },
           "acceleration": {
             "name": "Acceleration",
-            "desc": "Rate at which horizontal velocity increases toward Max Speed (px/s²)."
+            "desc": "How quickly the character speeds up, in pixels per second per second."
           },
           "deceleration": {
             "name": "Deceleration",
-            "desc": "Rate at which horizontal velocity decreases to zero when no input is given (px/s²)."
+            "desc": "How quickly the character stops, in pixels per second per second. Use a low value for slippery ice."
           },
           "jumpStrength": {
-            "name": "Jump Strength",
-            "desc": "Upward impulse magnitude applied when a jump executes (px/s)."
+            "name": "Jump strength",
+            "desc": "How fast the character leaves the floor when jumping, in pixels per second. Higher jumps higher."
           },
           "gravity": {
             "name": "Gravity",
-            "desc": "Additional downward acceleration (px/s²) applied per tick on top of Physics world gravity."
+            "desc": "The character's own gravity, in pixels per second per second. It is added to the Physics world gravity, which is 500 unless you change it."
           },
           "maxFallSpeed": {
-            "name": "Max Fall Speed",
-            "desc": "Terminal velocity clamp (px/s downward)."
-          },
-          "slopeTolerance": {
-            "name": "Slope Tolerance",
-            "desc": "Contact classification threshold as a fraction of half-height below center to count as floor."
-          },
-          "coyoteTime": {
-            "name": "Coyote Time",
-            "desc": "Seconds after leaving a floor edge during which a jump is still allowed."
-          },
-          "wallCoyoteTime": {
-            "name": "Wall Coyote Time",
-            "desc": "Seconds after leaving a wall during which a wall jump is still allowed. Mirrors floor coyote time for walls. Set to 0 to disable."
-          },
-          "jumpBuffer": {
-            "name": "Jump Buffer",
-            "desc": "Seconds a jump input is remembered before landing."
+            "name": "Max fall speed",
+            "desc": "The fastest falling speed, in pixels per second."
           },
           "maxJumps": {
-            "name": "Max Jumps",
-            "desc": "Total jumps allowed per airborne period. 1 = single jump, 2 = double jump."
+            "name": "Max jumps",
+            "desc": "How many jumps are allowed before landing. 1 is a normal jump, 2 a double jump, 3 a triple jump."
           },
-          "wallSlide": {
-            "name": "Wall Slide",
-            "desc": "Clamp fall speed to Wall Slide Speed when pressing into a wall while airborne."
-          },
-          "wallSlideSpeed": {
-            "name": "Wall Slide Speed",
-            "desc": "Maximum downward speed (px/s) while wall sliding."
-          },
-          "wallJump": {
-            "name": "Wall Jump",
-            "desc": "Allow jumping off a wall."
-          },
-          "wallJumpStrength": {
-            "name": "Wall Jump Strength",
-            "desc": "Horizontal impulse component of a wall jump."
-          },
-          "wallJumpLock": {
-            "name": "Wall Jump Input Lock",
-            "desc": "Seconds after a wall jump during which input toward that wall is ignored, so the jump carries away from the wall. 0 = no lock."
-          },
-          "variableJumpHeight": {
-            "name": "Variable Jump Height",
-            "desc": "Hold the jump button for a higher jump, release it early for a shorter one."
-          },
-          "jumpReleaseDamping": {
-            "name": "Jump Release Damping",
-            "desc": "Percentage (0–100) of upward velocity retained when the jump button is released early. 50 = keep half speed; 0 = instant cut; 100 = no variable height effect."
+          "defaultControls": {
+            "name": "Default controls",
+            "desc": "Move with the left and right arrow keys and jump with the up arrow. Untick it for enemies, touch or your own keys, and use the Simulate control action. Always off for characters moved by Platformer Navigation Graph."
           },
           "enabled": {
             "name": "Enabled",
-            "desc": "Whether the behavior is initially active. Disable to start with movement off, then enable it with the Set enabled action."
+            "desc": "Whether the behavior is on when the layout starts."
+          },
+          "variableJumpHeight": {
+            "name": "Variable jump height",
+            "desc": "Hold jump for a high jump, tap it for a short one."
+          },
+          "jumpReleaseDamping": {
+            "name": "Short jump (%)",
+            "desc": "How much upward speed is kept when jump is let go early. Lower makes a tap jump shorter."
+          },
+          "coyoteTime": {
+            "name": "Coyote time",
+            "desc": "How long after walking off a ledge the character can still jump, in seconds. 0 turns it off."
+          },
+          "jumpBuffer": {
+            "name": "Jump buffer",
+            "desc": "How early jump can be pressed before landing, in seconds. 0 turns it off."
+          },
+          "wallSlide": {
+            "name": "Wall slide",
+            "desc": "Slide slowly down a wall while pressing towards it."
+          },
+          "wallSlideSpeed": {
+            "name": "Wall slide speed",
+            "desc": "The fastest speed while sliding down a wall, in pixels per second."
+          },
+          "wallJump": {
+            "name": "Wall jump",
+            "desc": "Allow jumping off walls."
+          },
+          "wallJumpStrength": {
+            "name": "Wall jump push",
+            "desc": "How fast a wall jump pushes away from the wall, in pixels per second."
+          },
+          "wallJumpLock": {
+            "name": "Wall jump lock",
+            "desc": "How long after a wall jump the control towards the wall is ignored, in seconds. This stops the character climbing one wall."
+          },
+          "wallCoyoteTime": {
+            "name": "Wall coyote time",
+            "desc": "How long after leaving a wall the character can still wall jump, in seconds. 0 turns it off."
+          },
+          "setupPhysics": {
+            "name": "Set up Physics",
+            "desc": "Sets the Physics behavior up for a character when the layout starts: Prevent rotation on, Friction 0 and Elasticity 0."
+          },
+          "slideOnSlopes": {
+            "name": "Slide on slopes",
+            "desc": "Slide down solid slopes, and walk up them more slowly. Untick to stand still and walk at full speed, like Platform."
+          },
+          "slopeTolerance": {
+            "name": "Slope tolerance",
+            "desc": "How steep the ground can be and still count as floor, from 0 to 1."
+          },
+          "debugMode": {
+            "name": "Debug mode",
+            "desc": "Write what the behavior is doing to the browser console every tick."
           }
         },
         "actions": {
-          "SetAcceleration": {
-            "list-name": "Set acceleration",
-            "display-text": "Set acceleration to {0}",
-            "description": "Change how quickly the character speeds up.",
-            "params": {
-              "accel": {
-                "name": "Acceleration",
-                "desc": "New acceleration in px/s²."
-              }
-            }
-          },
           "SetContactGrace": {
             "list-name": "Set contact grace duration",
-            "display-text": "Set contact grace to {0} second(s)",
-            "description": "Set how long (in seconds) a floor, wall, or ceiling contact must be absent before that state clears. Higher values reduce contact jitter at the cost of slightly delayed state transitions. Default: 0.05 s (~3 frames at 60 fps).",
+            "display-text": "(DEPRECATED) {my}: Set contact grace to {0} second(s)",
+            "description": "Deprecated. Use \"Set advanced setting\" instead.",
             "params": {
               "duration": {
                 "name": "Duration",
@@ -120,8 +122,8 @@
           },
           "SetCoyoteTime": {
             "list-name": "Set coyote time",
-            "display-text": "Set coyote time to {0}",
-            "description": "How long after walking off a ledge the player can still jump. Makes platforming more forgiving. Set to 0 to disable.",
+            "display-text": "(DEPRECATED) {my}: Set coyote time to {0}",
+            "description": "Deprecated. Use \"Set advanced setting\" instead.",
             "params": {
               "time": {
                 "name": "Time",
@@ -131,8 +133,8 @@
           },
           "SetDebugMode": {
             "list-name": "Set debug mode",
-            "display-text": "Set debug mode to {0}",
-            "description": "Turn debug console output on or off. Prints movement state to the browser console (F12) — handy when tuning values.",
+            "display-text": "(DEPRECATED) {my}: Set debug mode to {0}",
+            "description": "Deprecated. Use the Debug mode property instead.",
             "params": {
               "enabled": {
                 "name": "Enabled",
@@ -140,32 +142,10 @@
               }
             }
           },
-          "SetDeceleration": {
-            "list-name": "Set deceleration",
-            "display-text": "Set deceleration to {0}",
-            "description": "How quickly the character stops when releasing input. Low = icy sliding, high = instant stop.",
-            "params": {
-              "decel": {
-                "name": "Deceleration",
-                "desc": "New deceleration in px/s²."
-              }
-            }
-          },
-          "SetGravity": {
-            "list-name": "Set gravity",
-            "display-text": "Set gravity to {0}",
-            "description": "Override the additional downward gravity (px/s²) at runtime.",
-            "params": {
-              "gravity": {
-                "name": "Gravity",
-                "desc": "Extra downward pull acceleration in px/s². (0 = use Physics gravity only)."
-              }
-            }
-          },
           "SetJumpBuffer": {
             "list-name": "Set jump buffer",
-            "display-text": "Set jump buffer to {0}",
-            "description": "How early before landing a jump press is accepted. Prevents missed jumps when the button is pressed slightly too soon. Set to 0 to disable.",
+            "display-text": "(DEPRECATED) {my}: Set jump buffer to {0}",
+            "description": "Deprecated. Use \"Set advanced setting\" instead.",
             "params": {
               "time": {
                 "name": "Time",
@@ -173,49 +153,10 @@
               }
             }
           },
-          "SetJumpStrength": {
-            "list-name": "Set jump strength",
-            "display-text": "Set jump strength to {0}",
-            "description": "Change how high the character jumps.",
-            "params": {
-              "strength": {
-                "name": "Strength",
-                "desc": "New jump impulse in px/s."
-              }
-            }
-          },
-          "SetMaxFallSpeed": {
-            "list-name": "Set max fall speed",
-            "display-text": "Set max fall speed to {0}",
-            "description": "Change the maximum fall speed the character can reach.",
-            "params": {
-              "speed": {
-                "name": "Speed",
-                "desc": "Maximum falling speed in px/s."
-              }
-            }
-          },
-          "SetMaxSpeed": {
-            "list-name": "Set max speed",
-            "display-text": "Set max speed to {0}",
-            "description": "Change the top running speed.",
-            "params": {
-              "speed": {
-                "name": "Speed",
-                "desc": "New top speed in pixels per second."
-              }
-            }
-          },
-          "ResetJumps": {
-            "list-name": "Reset jumps",
-            "display-text": "Reset jumps",
-            "description": "Give all jumps back, as if the character just landed.",
-            "params": {}
-          },
           "SetJumpReleaseDamping": {
             "list-name": "Set jump release damping",
-            "display-text": "Set jump release damping to {0}%",
-            "description": "Set the percentage of upward velocity retained when the jump button is released early. Lower values give more control over jump height.",
+            "display-text": "(DEPRECATED) {my}: Set jump release damping to {0}%",
+            "description": "Deprecated. Use \"Set advanced setting\" instead.",
             "params": {
               "percent": {
                 "name": "Damping %",
@@ -223,174 +164,10 @@
               }
             }
           },
-          "SetMaxJumps": {
-            "list-name": "Set max jumps",
-            "display-text": "Set max jumps to {0}",
-            "description": "How many times the character can jump before touching the ground. Set to 2 to unlock double jump.",
-            "params": {
-              "count": {
-                "name": "Count",
-                "desc": "1 = normal, 2 = double jump, etc."
-              }
-            }
-          },
-          "SetVariableJumpHeight": {
-            "list-name": "Set variable jump height",
-            "display-text": "Set variable jump height to {0}",
-            "description": "Tap for a short hop, hold for a full jump. Disable for a fixed jump height every time.",
-            "params": {
-              "enabled": {
-                "name": "Enabled",
-                "desc": "Whether variable jump height is active."
-              }
-            }
-          },
-          "SetWallCoyoteTime": {
-            "list-name": "Set wall coyote time",
-            "display-text": "Set wall coyote time to {0}",
-            "description": "How long after leaving a wall the player can still wall jump. Forgives slightly late button presses. Set to 0 to disable.",
-            "params": {
-              "time": {
-                "name": "Time",
-                "desc": "Wall coyote time duration in seconds."
-              }
-            }
-          },
-          "SetWallJump": {
-            "list-name": "Set wall jump",
-            "display-text": "Set wall jump to {0}",
-            "description": "Toggle the ability to jump off walls.",
-            "params": {
-              "enabled": {
-                "name": "Enabled",
-                "desc": "Enable wall jumping."
-              }
-            }
-          },
-          "SetWallJumpLock": {
-            "list-name": "Set wall jump input lock",
-            "display-text": "Set wall jump input lock to {0} second(s)",
-            "description": "How long input toward the wall is ignored after a wall jump. 0 = no lock.",
-            "params": {
-              "time": {
-                "name": "Time",
-                "desc": "Lock duration in seconds (min 0)."
-              }
-            }
-          },
-          "SetWallJumpStrength": {
-            "list-name": "Set wall jump strength",
-            "display-text": "Set wall jump strength to {0}",
-            "description": "How far the character pushes away from the wall on a wall jump. Higher = wider arc — use to tune the feel of vertical shaft climbing.",
-            "params": {
-              "strength": {
-                "name": "Strength",
-                "desc": "Horizontal wall jump impulse in px/s."
-              }
-            }
-          },
-          "SetWallSlide": {
-            "list-name": "Set wall slide",
-            "display-text": "Set wall slide to {0}",
-            "description": "Toggle the ability to slide down walls.",
-            "params": {
-              "enabled": {
-                "name": "Enabled",
-                "desc": "Enable wall sliding."
-              }
-            }
-          },
-          "SetWallSlideSpeed": {
-            "list-name": "Set wall slide speed",
-            "display-text": "Set wall slide speed to {0}",
-            "description": "How fast the character slides down a wall. Lower = slower, more controlled. e.g. set very low for a sticky-wall ability.",
-            "params": {
-              "speed": {
-                "name": "Speed",
-                "desc": "Maximum fall speed (px/s) while wall sliding."
-              }
-            }
-          },
-          "ApplyImpulse": {
-            "list-name": "Apply impulse",
-            "display-text": "Apply impulse ({0}, {1})",
-            "description": "Add a push to the character's current velocity, they keep control and deceleration tapers it off.",
-            "params": {
-              "vx": {
-                "name": "Vector X",
-                "desc": "Horizontal impulse in px/s (positive = right, negative = left)."
-              },
-              "vy": {
-                "name": "Vector Y",
-                "desc": "Vertical impulse in px/s (positive = down, negative = up)."
-              }
-            }
-          },
-          "DrivenMove": {
-            "list-name": "Set driven move",
-            "display-text": "Set driven move ({0}, {1}) for {2}s",
-            "description": "Temporarily drives the character at the given velocity, suppressing movement input for the duration. Use for dashes, knockback, launch pads, or any externally driven movement. Gravity, wall slide, and max fall speed still apply.",
-            "params": {
-              "vx": {
-                "name": "Vector X",
-                "desc": "Horizontal driven velocity in px/s (positive = right, negative = left). Use for dashes or sideways knockback."
-              },
-              "vy": {
-                "name": "Vector Y",
-                "desc": "Vertical driven velocity in px/s (positive = down, negative = up). Use for launches or upward knockback."
-              },
-              "duration": {
-                "name": "Duration",
-                "desc": "How long in seconds to suppress movement input."
-              }
-            }
-          },
-          "SetEnabled": {
-            "list-name": "Set enabled",
-            "display-text": "Set enabled to {0}",
-            "description": "Turn the whole behavior on or off.",
-            "params": {
-              "enabled": {
-                "name": "Enabled",
-                "desc": "True to enable."
-              }
-            }
-          },
-          "SetFreezeAxis": {
-            "list-name": "Set freeze axis",
-            "display-text": "Freeze {0} axis: {1}",
-            "description": "Lock movement on one or both axes.",
-            "params": {
-              "axis": {
-                "name": "Axis",
-                "desc": "Which axis to freeze or unfreeze.",
-                "items": {
-                  "horizontal": "Horizontal (X)",
-                  "vertical": "Vertical (Y)",
-                  "both": "Both"
-                }
-              },
-              "freeze": {
-                "name": "Freeze",
-                "desc": "Check to freeze, uncheck to unfreeze."
-              }
-            }
-          },
-          "SetIgnoreInput": {
-            "list-name": "Set ignore input",
-            "display-text": "Set ignore input to {0}",
-            "description": "Block all character input without stopping physics.",
-            "params": {
-              "ignore": {
-                "name": "Ignore",
-                "desc": "True to ignore all input."
-              }
-            }
-          },
           "SetOnCeiling": {
             "list-name": "Set on ceiling",
-            "display-text": "Set on ceiling to {0}",
-            "description": "Force the character to be treated as touching a ceiling this tick. Use with moving platforms or ceiling colliders where Physics contact alone is unreliable.",
+            "display-text": "(DEPRECATED) {my}: Set on ceiling to {0}",
+            "description": "Deprecated. Use \"Set vector Y\" with 0 to stop a jump instead.",
             "params": {
               "onCeiling": {
                 "name": "On ceiling",
@@ -398,21 +175,21 @@
               }
             }
           },
-          "SetOnFloor": {
-            "list-name": "Set on floor",
-            "display-text": "Set on floor to {0}",
-            "description": "Force the character to be treated as grounded this tick. Use with moving platforms where Physics contact alone is unreliable.",
+          "SetVariableJumpHeight": {
+            "list-name": "Set variable jump height",
+            "display-text": "(DEPRECATED) {my}: Set variable jump height to {0}",
+            "description": "Deprecated. Use \"Set ability\" instead.",
             "params": {
-              "onFloor": {
-                "name": "On floor",
-                "desc": "True to force the character to be considered on the floor."
+              "enabled": {
+                "name": "Enabled",
+                "desc": "Whether variable jump height is active."
               }
             }
           },
           "SetVector": {
             "list-name": "Set vector",
-            "display-text": "Set vector to ({0}, {1})",
-            "description": "Set horizontal and vertical speed in px/s.",
+            "display-text": "(DEPRECATED) {my}: Set vector to ({0}, {1})",
+            "description": "Deprecated. Use \"Set vector X\" and \"Set vector Y\" instead.",
             "params": {
               "vectorX": {
                 "name": "Vector X",
@@ -424,36 +201,212 @@
               }
             }
           },
+          "SetWallCoyoteTime": {
+            "list-name": "Set wall coyote time",
+            "display-text": "(DEPRECATED) {my}: Set wall coyote time to {0}",
+            "description": "Deprecated. Use \"Set advanced setting\" instead.",
+            "params": {
+              "time": {
+                "name": "Time",
+                "desc": "Wall coyote time duration in seconds."
+              }
+            }
+          },
+          "SetWallJump": {
+            "list-name": "Set wall jump",
+            "display-text": "(DEPRECATED) {my}: Set wall jump to {0}",
+            "description": "Deprecated. Use \"Set ability\" instead.",
+            "params": {
+              "enabled": {
+                "name": "Enabled",
+                "desc": "Enable wall jumping."
+              }
+            }
+          },
+          "SetWallJumpLock": {
+            "list-name": "Set wall jump input lock",
+            "display-text": "(DEPRECATED) {my}: Set wall jump input lock to {0} second(s)",
+            "description": "Deprecated. Use \"Set advanced setting\" instead.",
+            "params": {
+              "time": {
+                "name": "Time",
+                "desc": "Lock duration in seconds (min 0)."
+              }
+            }
+          },
+          "SetWallJumpStrength": {
+            "list-name": "Set wall jump strength",
+            "display-text": "(DEPRECATED) {my}: Set wall jump strength to {0}",
+            "description": "Deprecated. Use \"Set advanced setting\" instead.",
+            "params": {
+              "strength": {
+                "name": "Strength",
+                "desc": "Horizontal wall jump impulse in px/s."
+              }
+            }
+          },
+          "SetWallSlide": {
+            "list-name": "Set wall slide",
+            "display-text": "(DEPRECATED) {my}: Set wall slide to {0}",
+            "description": "Deprecated. Use \"Set ability\" instead.",
+            "params": {
+              "enabled": {
+                "name": "Enabled",
+                "desc": "Enable wall sliding."
+              }
+            }
+          },
+          "SetWallSlideSpeed": {
+            "list-name": "Set wall slide speed",
+            "display-text": "(DEPRECATED) {my}: Set wall slide speed to {0}",
+            "description": "Deprecated. Use \"Set advanced setting\" instead.",
+            "params": {
+              "speed": {
+                "name": "Speed",
+                "desc": "Maximum fall speed (px/s) while wall sliding."
+              }
+            }
+          },
+          "FallThrough": {
+            "list-name": "Fall through",
+            "display-text": "{my}: Fall through",
+            "description": "Drop down through the jump-thru platform the character is standing on.",
+            "params": {}
+          },
+          "ResetJumps": {
+            "list-name": "Reset jumps",
+            "display-text": "{my}: Reset jumps",
+            "description": "Give all jumps back without landing, e.g. after a bounce pad.",
+            "params": {}
+          },
+          "SetMaxJumps": {
+            "list-name": "Set max jumps",
+            "display-text": "{my}: Set max jumps to {0}",
+            "description": "Set how many jumps are allowed before landing. 2 is a double jump, 3 a triple jump.",
+            "params": {
+              "count": {
+                "name": "Jumps",
+                "desc": "Number of jumps, counting the first one from the floor."
+              }
+            }
+          },
+          "ApplyImpulse": {
+            "list-name": "Push",
+            "display-text": "{my}: Push by ({0}, {1})",
+            "description": "Add to the current speed while the player keeps control. For a push faster than Max speed, use Dash.",
+            "params": {
+              "vx": {
+                "name": "X",
+                "desc": "Speed to add horizontally, in pixels per second. Negative is left."
+              },
+              "vy": {
+                "name": "Y",
+                "desc": "Speed to add vertically, in pixels per second. Negative is up."
+              }
+            }
+          },
+          "DrivenMove": {
+            "list-name": "Dash",
+            "display-text": "{my}: Dash at ({0}, {1}) for {2} seconds",
+            "description": "Move at a set speed for a short time, ignoring controls. Use for dashes, knockback and launch pads.",
+            "params": {
+              "vx": {
+                "name": "X",
+                "desc": "Horizontal speed, in pixels per second. Negative is left. Can be faster than Max speed."
+              },
+              "vy": {
+                "name": "Y",
+                "desc": "Vertical speed at the start, in pixels per second. Negative is up."
+              },
+              "duration": {
+                "name": "Duration",
+                "desc": "How long the dash lasts, in seconds."
+              }
+            }
+          },
+          "SetDefaultControls": {
+            "list-name": "Set default controls",
+            "display-text": "{my}: Set default controls: {0}",
+            "description": "Turn the built-in arrow key controls on or off.",
+            "params": {
+              "enabled": {
+                "name": "Enabled",
+                "desc": "Tick to use the arrow keys to move and Up to jump."
+              }
+            }
+          },
+          "SetEnabled": {
+            "list-name": "Set enabled",
+            "display-text": "{my}: Set enabled: {0}",
+            "description": "Turn the whole behavior on or off.",
+            "params": {
+              "enabled": {
+                "name": "Enabled",
+                "desc": "Tick to enable, untick to disable."
+              }
+            }
+          },
+          "SetFreezeAxis": {
+            "list-name": "Set frozen",
+            "display-text": "{my}: Set {0} movement frozen: {1}",
+            "description": "Hold the character still horizontally, vertically or both.",
+            "params": {
+              "axis": {
+                "name": "Direction",
+                "desc": "Which movement to freeze.",
+                "items": {
+                  "horizontal": "Horizontal",
+                  "vertical": "Vertical",
+                  "both": "All"
+                }
+              },
+              "freeze": {
+                "name": "Frozen",
+                "desc": "Tick to freeze, untick to move again."
+              }
+            }
+          },
+          "SetIgnoreInput": {
+            "list-name": "Set ignoring input",
+            "display-text": "{my}: Set ignoring input: {0}",
+            "description": "Ignore all controls, e.g. during a cutscene. The character still falls and can be pushed.",
+            "params": {
+              "ignore": {
+                "name": "Ignoring",
+                "desc": "Tick to ignore controls, untick to respond to them again."
+              }
+            }
+          },
           "SetVectorX": {
             "list-name": "Set vector X",
-            "display-text": "Set vector X to {0}",
-            "description": "Directly set the horizontal Physics velocity (px/s).",
+            "display-text": "{my}: Set vector X to {0}",
+            "description": "Set the horizontal speed. Positive moves right, negative moves left.",
             "params": {
               "vectorX": {
                 "name": "Vector X",
-                "desc": "New horizontal velocity in px/s."
+                "desc": "Horizontal speed, in pixels per second."
               }
             }
           },
           "SetVectorY": {
             "list-name": "Set vector Y",
-            "display-text": "Set vector Y to {0}",
-            "description": "Directly set the vertical Physics velocity (px/s).",
+            "display-text": "{my}: Set vector Y to {0}",
+            "description": "Set the vertical speed. Use a negative value to bounce or launch the character upwards.",
             "params": {
               "vectorY": {
                 "name": "Vector Y",
-                "desc": "New vertical velocity in px/s. Use negative values to move upward."
+                "desc": "Vertical speed, in pixels per second. Negative is up."
               }
             }
           },
           "SimulateControl": {
             "list-name": "Simulate control",
-            "display-text": "Simulate {0}",
-            "description": "Simulate one of the movement controls being held down.",
+            "display-text": "{my}: Simulate {0} pressed",
+            "description": "Control the character from events, e.g. for touch, gamepad, custom keys or enemies.",
             "params": {
               "control": {
                 "name": "Control",
-                "desc": "Which control to simulate. Left/Right: hold every tick while moving. Jump: press on the frame the jump button is pressed. (if 'Variable Jumping) Jump release: press on the frame the jump button is released. Stop: instantly zero velocity.",
+                "desc": "The control to press. Run it every tick while the control is held, e.g. under 'Key is down'. Letting go of Jump is detected for you.",
                 "items": {
                   "left": "Left",
                   "right": "Right",
@@ -466,22 +419,140 @@
           },
           "Stop": {
             "list-name": "Stop",
-            "display-text": "Stop",
-            "description": "Instantly stop all movement.",
+            "display-text": "{my}: Stop",
+            "description": "Stop all movement at once.",
             "params": {}
+          },
+          "SetAbilityEnabled": {
+            "list-name": "Set ability",
+            "display-text": "{my}: Set {0} enabled: {1}",
+            "description": "Turn double jump, wall slide, wall jump, variable jump height or slide on slopes on or off.",
+            "params": {
+              "ability": {
+                "name": "Ability",
+                "desc": "The ability to change. Double jump sets Max jumps to 2 or 1.",
+                "items": {
+                  "double_jump": "double jump",
+                  "wall_sliding": "wall slide",
+                  "wall_jump": "wall jump",
+                  "variable_jump": "variable jump height",
+                  "slope_sliding": "slide on slopes"
+                }
+              },
+              "enabled": {
+                "name": "Enabled",
+                "desc": "Tick to turn the ability on, untick to turn it off."
+              }
+            }
+          },
+          "SetAcceleration": {
+            "list-name": "Set acceleration",
+            "display-text": "{my}: Set acceleration to {0}",
+            "description": "Set how quickly the character speeds up.",
+            "params": {
+              "accel": {
+                "name": "Acceleration",
+                "desc": "Acceleration, in pixels per second per second."
+              }
+            }
+          },
+          "SetAdvancedSetting": {
+            "list-name": "Set advanced setting",
+            "display-text": "{my}: Set {0} to {1}",
+            "description": "Fine-tune coyote time, jump buffer, short jumps, wall slide and wall jump.",
+            "params": {
+              "setting": {
+                "name": "Setting",
+                "desc": "The setting to change. All but contact grace are also in the Properties Bar.",
+                "items": {
+                  "coyote_time": "coyote time (seconds)",
+                  "jump_buffer": "jump buffer (seconds)",
+                  "short_jump": "short jump (%)",
+                  "wall_slide_speed": "wall slide speed",
+                  "wall_jump_push": "wall jump push",
+                  "wall_jump_lock": "wall jump lock (seconds)",
+                  "wall_coyote_time": "wall coyote time (seconds)",
+                  "contact_grace": "contact grace (seconds)"
+                }
+              },
+              "value": {
+                "name": "Value",
+                "desc": "The new value. Speeds are in pixels per second."
+              }
+            }
+          },
+          "SetDeceleration": {
+            "list-name": "Set deceleration",
+            "display-text": "{my}: Set deceleration to {0}",
+            "description": "Set how quickly the character stops. Use a low value for slippery ice.",
+            "params": {
+              "decel": {
+                "name": "Deceleration",
+                "desc": "Deceleration, in pixels per second per second."
+              }
+            }
+          },
+          "SetGravity": {
+            "list-name": "Set gravity",
+            "display-text": "{my}: Set gravity to {0}",
+            "description": "Set the character's own gravity, added to the Physics world gravity.",
+            "params": {
+              "gravity": {
+                "name": "Gravity",
+                "desc": "Gravity, in pixels per second per second. 0 uses only the Physics world gravity."
+              }
+            }
+          },
+          "SetJumpStrength": {
+            "list-name": "Set jump strength",
+            "display-text": "{my}: Set jump strength to {0}",
+            "description": "Set how fast the character leaves the floor when jumping. Higher jumps higher.",
+            "params": {
+              "strength": {
+                "name": "Strength",
+                "desc": "Jump speed, in pixels per second."
+              }
+            }
+          },
+          "SetMaxFallSpeed": {
+            "list-name": "Set max fall speed",
+            "display-text": "{my}: Set max fall speed to {0}",
+            "description": "Set the fastest falling speed. Use a low value to glide.",
+            "params": {
+              "speed": {
+                "name": "Speed",
+                "desc": "Maximum fall speed, in pixels per second."
+              }
+            }
+          },
+          "SetMaxSpeed": {
+            "list-name": "Set max speed",
+            "display-text": "{my}: Set max speed to {0}",
+            "description": "Set the fastest running speed.",
+            "params": {
+              "speed": {
+                "name": "Speed",
+                "desc": "Maximum speed, in pixels per second."
+              }
+            }
+          },
+          "SetOnFloor": {
+            "list-name": "Set on floor",
+            "display-text": "{my}: Set on floor: {0}",
+            "description": "Treat the character as on or off the floor for a moment. Run every tick to keep it, e.g. for ladders.",
+            "params": {
+              "onFloor": {
+                "name": "On floor",
+                "desc": "Tick for on the floor, untick for in the air."
+              }
+            }
           }
         },
         "conditions": {
-          "CanJump": {
-            "list-name": "Can jump",
-            "display-text": "Can jump",
-            "description": "True when a jump is possible right now (on ground, in coyote window, or has jumps left).",
-            "params": {}
-          },
           "CompareSpeed": {
             "list-name": "Compare speed",
-            "display-text": "Speed {0} {1}",
-            "description": "Compare the character's current speed to a value.",
+            "display-text": "(DEPRECATED) {my}: Speed {0} {1}",
+            "description": "Deprecated. Use the new \"Compare speed\" instead.",
             "params": {
               "comparison": {
                 "name": "Comparison",
@@ -502,8 +573,8 @@
           },
           "CompareVectorX": {
             "list-name": "Compare vector X",
-            "display-text": "Vector X {0} {1}",
-            "description": "Compare the current X velocity component against a value.",
+            "display-text": "(DEPRECATED) {my}: Vector X {0} {1}",
+            "description": "Deprecated. Use \"Compare speed\" with Vector X instead.",
             "params": {
               "comparison": {
                 "name": "Comparison",
@@ -524,8 +595,8 @@
           },
           "CompareVectorY": {
             "list-name": "Compare vector Y",
-            "display-text": "Vector Y {0} {1}",
-            "description": "Compare the current Y velocity component against a value. Positive = downward.",
+            "display-text": "(DEPRECATED) {my}: Vector Y {0} {1}",
+            "description": "Deprecated. Use \"Compare speed\" with Vector Y instead.",
             "params": {
               "comparison": {
                 "name": "Comparison",
@@ -544,28 +615,10 @@
               }
             }
           },
-          "IsAbilityEnabled": {
-            "list-name": "Is Movement Ability enabled",
-            "display-text": "Is {0} enabled",
-            "description": "True if the chosen ability is currently on. Use to show unlock icons in an ability upgrade UI.",
-            "params": {
-              "ability": {
-                "name": "Ability",
-                "desc": "The ability to check.",
-                "items": {
-                  "coyote_time": "Coyote Time",
-                  "wall_coyote_time": "Wall Coyote Time",
-                  "wall_sliding": "Wall Sliding",
-                  "wall_jump": "Wall Jump",
-                  "variable_jump": "Variable Jump"
-                }
-              }
-            }
-          },
           "IsAnimMode": {
             "list-name": "Compare animation mode",
-            "display-text": "Animation mode is {0}",
-            "description": "True when the animation state matches the selected option. Use to drive sprite animation switching without tracking state manually.",
+            "display-text": "(DEPRECATED) {my}: Animation mode is {0}",
+            "description": "Deprecated. Use \"Is moving\", \"Is jumping\", \"Is falling\" or \"Is wall sliding\", or the AnimMode expression instead.",
             "params": {
               "mode": {
                 "name": "Mode",
@@ -581,245 +634,312 @@
               }
             }
           },
+          "IsOnCeiling": {
+            "list-name": "Is on ceiling",
+            "display-text": "(DEPRECATED) {my}: Is on ceiling",
+            "description": "Deprecated. Use \"On hit ceiling\" instead.",
+            "params": {}
+          },
+          "OnDoubleJumped": {
+            "list-name": "On double jumped",
+            "display-text": "(DEPRECATED) {my}: On double jumped",
+            "description": "Deprecated. Use \"On jump\" with double jump instead.",
+            "params": {}
+          },
+          "OnJumped": {
+            "list-name": "On jumped",
+            "display-text": "(DEPRECATED) {my}: On jumped",
+            "description": "Deprecated. Use \"On jump\" instead.",
+            "params": {}
+          },
+          "OnWallJumped": {
+            "list-name": "On wall jumped",
+            "display-text": "(DEPRECATED) {my}: On wall jumped",
+            "description": "Deprecated. Use \"On jump\" with wall jump instead.",
+            "params": {}
+          },
+          "CanJump": {
+            "list-name": "Can jump",
+            "display-text": "{my} can jump",
+            "description": "True when pressing jump now would make the character jump.",
+            "params": {}
+          },
+          "IsFalling": {
+            "list-name": "Is falling",
+            "display-text": "{my} is falling",
+            "description": "True while moving downwards in the air.",
+            "params": {}
+          },
+          "IsJumping": {
+            "list-name": "Is jumping",
+            "display-text": "{my} is jumping",
+            "description": "True while moving upwards in the air.",
+            "params": {}
+          },
+          "OnJump": {
+            "list-name": "On jump",
+            "display-text": "{my} On jump ({0})",
+            "description": "Triggered when the character jumps. Choose any jump, or only one kind.",
+            "params": {
+              "type": {
+                "name": "Jump",
+                "desc": "Which kind of jump to trigger for.",
+                "items": {
+                  "any": "any",
+                  "floor": "from floor",
+                  "double": "double jump",
+                  "wall": "wall jump"
+                }
+              }
+            }
+          },
+          "CompareVelocity": {
+            "list-name": "Compare speed",
+            "display-text": "{my} {0} {1} {2}",
+            "description": "Compare the overall, horizontal or vertical speed.",
+            "params": {
+              "which": {
+                "name": "Speed",
+                "desc": "Which speed to compare.",
+                "items": {
+                  "speed": "Speed",
+                  "vector_x": "Vector X",
+                  "vector_y": "Vector Y"
+                }
+              },
+              "comparison": {
+                "name": "Comparison",
+                "desc": "How to compare the speed."
+              },
+              "value": {
+                "name": "Value",
+                "desc": "Pixels per second. Vector X is negative when moving left, vector Y is negative when moving up."
+              }
+            }
+          },
           "IsAxisFrozen": {
-            "list-name": "Is axis frozen",
-            "display-text": "Is {0} axis frozen",
-            "description": "True if the chosen axis is currently locked. Use to check whether a stasis or freeze effect is still active.",
+            "list-name": "Is frozen",
+            "display-text": "{my} {0} movement is frozen",
+            "description": "True when movement in this direction was frozen with Set frozen.",
             "params": {
               "axis": {
-                "name": "Axis",
-                "desc": "Which axis to check.",
+                "name": "Direction",
+                "desc": "Which movement to check.",
                 "items": {
-                  "horizontal": "Horizontal (X)",
-                  "vertical": "Vertical (Y)"
+                  "horizontal": "Horizontal",
+                  "vertical": "Vertical"
                 }
               }
             }
           },
           "IsDrivenMoving": {
-            "list-name": "Is driven moving",
-            "display-text": "Is driven moving",
-            "description": "True while a driven move (e.g. dash or knockback) is in progress. Use to lock out other actions until it finishes.",
+            "list-name": "Is dashing",
+            "display-text": "{my} is dashing",
+            "description": "True while a Dash action is still moving the character.",
             "params": {}
           },
           "IsEnabled": {
             "list-name": "Is enabled",
-            "display-text": "Is enabled",
-            "description": "Check if the behavior is currently active.",
+            "display-text": "{my} is enabled",
+            "description": "True when the behavior is enabled.",
             "params": {}
           },
           "IsFacingRight": {
             "list-name": "Is facing right",
-            "display-text": "Is facing right",
-            "description": "Check if the character is facing right. Invert for facing left.",
-            "params": {}
-          },
-          "IsFalling": {
-            "list-name": "Is falling",
-            "display-text": "Is falling",
-            "description": "True while the character is moving downward in the air.",
+            "display-text": "{my} is facing right",
+            "description": "True when facing right. Invert it to check for facing left.",
             "params": {}
           },
           "IsIgnoringInput": {
             "list-name": "Is ignoring input",
-            "display-text": "Is ignoring input",
-            "description": "Check if input is currently being ignored.",
-            "params": {}
-          },
-          "IsJumping": {
-            "list-name": "Is jumping",
-            "display-text": "Is jumping",
-            "description": "True while the character is moving upward after a jump.",
+            "display-text": "{my} is ignoring input",
+            "description": "True when controls are being ignored.",
             "params": {}
           },
           "IsMoving": {
             "list-name": "Is moving",
-            "display-text": "Is moving",
-            "description": "True whenever the character has any movement.",
+            "display-text": "{my} is moving",
+            "description": "True when the character is moving in any direction.",
             "params": {}
           },
-          "IsOnCeiling": {
-            "list-name": "Is on ceiling",
-            "display-text": "Is on ceiling",
-            "description": "True when touching a ceiling. Use to cut upward velocity when the character bumps their head.",
+          "OnFacingChanged": {
+            "list-name": "On turned around",
+            "display-text": "{my} On turned around",
+            "description": "Triggered when the character turns to face the other way. Use it to mirror the sprite.",
             "params": {}
+          },
+          "IsAbilityEnabled": {
+            "list-name": "Is ability enabled",
+            "display-text": "{my} {0} is enabled",
+            "description": "True when the chosen ability is turned on.",
+            "params": {
+              "ability": {
+                "name": "Ability",
+                "desc": "The ability to check.",
+                "items": {
+                  "coyote_time": "coyote time",
+                  "wall_coyote_time": "wall coyote time",
+                  "wall_sliding": "wall slide",
+                  "wall_jump": "wall jump",
+                  "variable_jump": "variable jump height",
+                  "double_jump": "double jump",
+                  "slope_sliding": "slide on slopes"
+                }
+              }
+            }
           },
           "IsOnFloor": {
             "list-name": "Is on floor",
-            "display-text": "Is on floor",
-            "description": "True when touching the ground.",
+            "display-text": "{my} is on floor",
+            "description": "True when standing on something.",
             "params": {}
           },
           "IsOnWall": {
-            "list-name": "Is on wall",
-            "display-text": "Is on wall ({0})",
-            "description": "True when touching the chosen wall side. Use to play a wall-grab or push animation.",
+            "list-name": "Is by wall",
+            "display-text": "{my} is by wall ({0})",
+            "description": "True when touching a wall on the chosen side.",
             "params": {
               "side": {
                 "name": "Side",
-                "desc": "Which side to check.",
+                "desc": "Which side to check for a wall.",
                 "items": {
-                  "left": "Left",
-                  "right": "Right",
-                  "either": "Either"
+                  "left": "left",
+                  "right": "right",
+                  "either": "either side"
                 }
               }
             }
           },
           "IsWallSliding": {
             "list-name": "Is wall sliding",
-            "display-text": "Is wall sliding",
+            "display-text": "{my} is wall sliding",
             "description": "True while sliding down a wall.",
             "params": {}
           },
-          "OnDoubleJumped": {
-            "list-name": "On double jumped",
-            "display-text": "On double jumped",
-            "description": "Triggered when the character uses an extra mid-air jump.",
-            "params": {}
-          },
-          "OnFacingChanged": {
-            "list-name": "On facing changed",
-            "display-text": "On facing changed",
-            "description": "Triggered when the character turns around.",
-            "params": {}
-          },
           "OnFallenOff": {
-            "list-name": "On fallen off",
-            "display-text": "On fallen off",
-            "description": "Triggered when the character walks off a ledge.",
+            "list-name": "On fell off ledge",
+            "display-text": "{my} On fell off ledge",
+            "description": "Triggered when the character leaves the floor without jumping.",
             "params": {}
           },
           "OnHitCeiling": {
             "list-name": "On hit ceiling",
-            "display-text": "On hit ceiling",
-            "description": "Triggered when the character first makes contact with a ceiling.",
-            "params": {}
-          },
-          "OnJumped": {
-            "list-name": "On jumped",
-            "display-text": "On jumped",
-            "description": "Triggered every time the character jumps.",
+            "display-text": "{my} On hit ceiling",
+            "description": "Triggered when the character bumps its head.",
             "params": {}
           },
           "OnLanded": {
             "list-name": "On landed",
-            "display-text": "On landed",
-            "description": "Triggered when the character touches the ground after being in the air.",
+            "display-text": "{my} On landed",
+            "description": "Triggered when the character lands on the floor.",
             "params": {}
           },
           "OnLeftWallContact": {
-            "list-name": "On left wall contact",
-            "display-text": "On left wall contact",
-            "description": "Fires when the character leaves a wall without landing. The wall coyote window opens here — use to start a wall-coyote timer indicator.",
-            "params": {}
-          },
-          "OnWallJumped": {
-            "list-name": "On wall jumped",
-            "display-text": "On wall jumped",
-            "description": "Triggered when the character jumps off a wall.",
+            "list-name": "On moved off wall",
+            "display-text": "{my} On moved off wall",
+            "description": "Triggered when the character stops touching a wall in the air, without wall jumping.",
             "params": {}
           }
         },
         "expressions": {
-          "Acceleration": {
-            "translated-name": "Acceleration",
-            "description": "Current Acceleration setting (px/s²).",
-            "params": {}
-          },
-          "AirTime": {
-            "translated-name": "AirTime",
-            "description": "Seconds the character has been in the air. 0 on the ground.",
-            "params": {}
-          },
-          "AnimMode": {
-            "translated-name": "AnimMode",
-            "description": "Current animation mode string: \"Idle\", \"Moving\", \"Jumping\", \"Falling\", \"Wall sliding\", or \"Disabled\".",
-            "params": {}
-          },
           "ContactGrace": {
             "translated-name": "ContactGrace",
-            "description": "The current contact grace duration in seconds — how long a floor, wall, or ceiling contact must be absent before that state clears.",
-            "params": {}
-          },
-          "Deceleration": {
-            "translated-name": "Deceleration",
-            "description": "Current Deceleration setting (px/s²).",
-            "params": {}
-          },
-          "FacingDirection": {
-            "translated-name": "FacingDirection",
-            "description": "Current facing as a signed number: -1 = left, 1 = right.",
-            "params": {}
-          },
-          "FloorNormalAngle": {
-            "translated-name": "FloorNormalAngle",
-            "description": "Approximate outward floor surface normal as an angle in degrees (0–360, clockwise from right). 270° on flat ground (normal points straight up). Retains the last valid value while airborne.",
+            "description": "Deprecated. Set with \"Set advanced setting\".",
             "params": {}
           },
           "FloorNormalX": {
             "translated-name": "FloorNormalX",
-            "description": "Approximate outward floor surface normal X component. Derived from contact point offsets — accurate for flat and gently sloped surfaces. Retains the last valid value while airborne. 0 before first ground contact.",
+            "description": "Deprecated. Use cos(FloorNormalAngle) instead.",
             "params": {}
           },
           "FloorNormalY": {
             "translated-name": "FloorNormalY",
-            "description": "Approximate outward floor surface normal Y component. Negative = upward (C3 Y increases downward). -1 on flat ground. Retains the last valid value while airborne.",
-            "params": {}
-          },
-          "Gravity": {
-            "translated-name": "Gravity",
-            "description": "Current additional gravity setting (px/s²).",
-            "params": {}
-          },
-          "JumpsRemaining": {
-            "translated-name": "JumpsRemaining",
-            "description": "How many jumps the character has left before landing.",
-            "params": {}
-          },
-          "JumpStrength": {
-            "translated-name": "JumpStrength",
-            "description": "Current Jump Strength setting.",
-            "params": {}
-          },
-          "MaxFallSpeed": {
-            "translated-name": "MaxFallSpeed",
-            "description": "Current Max Fall Speed setting (px/s).",
-            "params": {}
-          },
-          "MaxSpeed": {
-            "translated-name": "MaxSpeed",
-            "description": "Current Max Speed setting (px/s).",
-            "params": {}
-          },
-          "MovingAngle": {
-            "translated-name": "MovingAngle",
-            "description": "The angle the character is moving in degrees.",
-            "params": {}
-          },
-          "Speed": {
-            "translated-name": "Speed",
-            "description": "Current movement speed in px/s (magnitude of velocity vector).",
-            "params": {}
-          },
-          "VectorX": {
-            "translated-name": "VectorX",
-            "description": "Current horizontal Physics velocity (px/s). Positive = right.",
-            "params": {}
-          },
-          "VectorY": {
-            "translated-name": "VectorY",
-            "description": "Current vertical Physics velocity (px/s). Positive = down.",
+            "description": "Deprecated. Use sin(FloorNormalAngle) instead.",
             "params": {}
           },
           "WallContactSide": {
             "translated-name": "WallContactSide",
-            "description": "Side of the most recent wall contact: -1 = left wall, 1 = right wall, 0 = no wall.",
+            "description": "Deprecated. Use \"Is by wall\" instead.",
             "params": {}
           },
           "WallCoyoteTimer": {
             "translated-name": "WallCoyoteTimer",
-            "description": "Seconds left in the wall coyote window. Use to show a brief visual cue that a wall jump is still possible.",
+            "description": "Deprecated. Use \"On moved off wall\" instead.",
+            "params": {}
+          },
+          "AirTime": {
+            "translated-name": "AirTime",
+            "description": "Seconds since the character left the floor. 0 on the floor.",
+            "params": {}
+          },
+          "JumpsRemaining": {
+            "translated-name": "JumpsRemaining",
+            "description": "How many jumps are left before landing.",
+            "params": {}
+          },
+          "AnimMode": {
+            "translated-name": "AnimMode",
+            "description": "What the character is doing: \"Idle\", \"Moving\", \"Jumping\", \"Falling\", \"Wall sliding\" or \"Disabled\". Give your animations these names and use it in Set animation.",
+            "params": {}
+          },
+          "FacingDirection": {
+            "translated-name": "FacingDirection",
+            "description": "1 when facing right, -1 when facing left.",
+            "params": {}
+          },
+          "MovingAngle": {
+            "translated-name": "MovingAngle",
+            "description": "The angle the character is moving at, in degrees. 0 is right, 90 is down.",
+            "params": {}
+          },
+          "Speed": {
+            "translated-name": "Speed",
+            "description": "The current overall speed, in pixels per second.",
+            "params": {}
+          },
+          "VectorX": {
+            "translated-name": "VectorX",
+            "description": "The current horizontal speed, in pixels per second. Negative is left.",
+            "params": {}
+          },
+          "VectorY": {
+            "translated-name": "VectorY",
+            "description": "The current vertical speed, in pixels per second. Negative is up.",
+            "params": {}
+          },
+          "Acceleration": {
+            "translated-name": "Acceleration",
+            "description": "The current Acceleration setting.",
+            "params": {}
+          },
+          "Deceleration": {
+            "translated-name": "Deceleration",
+            "description": "The current Deceleration setting.",
+            "params": {}
+          },
+          "Gravity": {
+            "translated-name": "Gravity",
+            "description": "The current Gravity setting.",
+            "params": {}
+          },
+          "JumpStrength": {
+            "translated-name": "JumpStrength",
+            "description": "The current Jump strength setting.",
+            "params": {}
+          },
+          "MaxFallSpeed": {
+            "translated-name": "MaxFallSpeed",
+            "description": "The current Max fall speed setting.",
+            "params": {}
+          },
+          "MaxSpeed": {
+            "translated-name": "MaxSpeed",
+            "description": "The current Max speed setting.",
+            "params": {}
+          },
+          "FloorNormalAngle": {
+            "translated-name": "FloorNormalAngle",
+            "description": "The angle pointing straight out of the floor, in degrees. 270 is flat ground. Add 90 to tilt a sprite to match a slope.",
             "params": {}
           }
         }

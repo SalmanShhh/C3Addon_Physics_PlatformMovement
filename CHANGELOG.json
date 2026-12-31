@@ -73,5 +73,10 @@
     "added": "- Default controls: arrow keys work without events, like Platform\n- Set up Physics: sets Prevent rotation, Friction and Elasticity for you\n- Set ability, Set advanced setting, Set default controls, Compare speed and On jump\n- Jump-thru platforms work, and Fall through drops down through them\n- Slide on slopes: a property and a Set ability option, off by default\n- Example projects with one small layout per feature\n- Works with Platformer Navigation Graph automatically. The ground also needs the Solid behavior",
     "changed": "- 27 actions, conditions and expressions combined into fewer ones. The old ones are deprecated and keep working\n- Friendlier names, e.g. Dash, Push, Is dashing, On fell off ledge\n- Properties reordered to match Platform. New objects start with Max speed 330, Jump strength 650 and Gravity 1000\n- Vector Y and Speed are 0 while standing still, like Platform\n- Existing projects: tick Slide on slopes to keep characters sliding down slopes\n- Existing projects: untick Default controls on enemies, or they follow the arrow keys\n- Existing projects: untick Set up Physics if you use your own Friction, Elasticity or Prevent rotation",
     "fixed": "- A single-jump character could jump in mid-air after walking off a ledge\n- Jumps cut short at ledges and next to low walls\n- Set vector Y, Push and Dash could not lift a character off the floor\n- Is on floor stayed true for a moment after jumping\n- Characters slid down solid slopes and walked up them slowly\n- Characters fell off solid floors moving down, and could not jump from them\n- Solid slopes moving up pushed characters sideways\n- Characters caught on the seams between tiles or lifts\n- Jumps cut short, and false landings, on walls made of tiles\n- A character enabled in mid-air could jump once\n- Set max jumps only took effect after landing\n- Characters frozen in the air slowly sank\n- Renaming the Physics behavior stopped the addon from working"
+  },
+  "2.0.1.0": {
+    "added": "",
+    "changed": "",
+    "fixed": "- FloorNormalAngle now gives the real angle of solid slopes"
   }
 }

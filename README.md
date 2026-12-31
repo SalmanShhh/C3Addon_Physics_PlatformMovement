@@ -1,40 +1,14 @@
 <img src="./src/icon.svg" width="100" /><br>
 # Physics Platformer
 <i>Platform movement for Physics objects: run, jump, wall jump and push things around. Add it together with the Physics behavior.</i> <br>
-### Version 2.0.0.0
+### Version 2.0.1.0
 
-[<img src="https://placehold.co/200x50/4493f8/FFF?text=Download&font=montserrat" width="200"/>](https://github.com/SalmanShhh/C3Addon_Physics_PlatformMovement/releases/download/salmanshh_platformer_physics-2.0.0.0.c3addon/salmanshh_platformer_physics-2.0.0.0.c3addon)
+[<img src="https://placehold.co/200x50/4493f8/FFF?text=Download&font=montserrat" width="200"/>](https://github.com/SalmanShhh/C3Addon_Physics_PlatformMovement/releases/download/salmanshh_platformer_physics-2.0.1.0.c3addon/salmanshh_platformer_physics-2.0.1.0.c3addon)
 <br>
 <sub> [See all releases](https://github.com/SalmanShhh/C3Addon_Physics_PlatformMovement/releases) </sub> <br>
 
-#### What's New in 2.0.0.0
-- **Added:** - Default controls: arrow keys work without events, like Platform
-- **Added:** - Set up Physics: sets Prevent rotation, Friction and Elasticity for you
-- **Added:** - Set ability, Set advanced setting, Set default controls, Compare speed and On jump
-- **Added:** - Jump-thru platforms work, and Fall through drops down through them
-- **Added:** - Slide on slopes: a property and a Set ability option, off by default
-- **Added:** - Example projects with one small layout per feature
-- **Added:** - Works with Platformer Navigation Graph automatically. The ground also needs the Solid behavior
-- **Changed:** - 27 actions, conditions and expressions combined into fewer ones. The old ones are deprecated and keep working
-- **Changed:** - Friendlier names, e.g. Dash, Push, Is dashing, On fell off ledge
-- **Changed:** - Properties reordered to match Platform. New objects start with Max speed 330, Jump strength 650 and Gravity 1000
-- **Changed:** - Vector Y and Speed are 0 while standing still, like Platform
-- **Changed:** - Existing projects: tick Slide on slopes to keep characters sliding down slopes
-- **Changed:** - Existing projects: untick Default controls on enemies, or they follow the arrow keys
-- **Changed:** - Existing projects: untick Set up Physics if you use your own Friction, Elasticity or Prevent rotation
-- **Fixed:** - A single-jump character could jump in mid-air after walking off a ledge
-- **Fixed:** - Jumps cut short at ledges and next to low walls
-- **Fixed:** - Set vector Y, Push and Dash could not lift a character off the floor
-- **Fixed:** - Is on floor stayed true for a moment after jumping
-- **Fixed:** - Characters slid down solid slopes and walked up them slowly
-- **Fixed:** - Characters fell off solid floors moving down, and could not jump from them
-- **Fixed:** - Solid slopes moving up pushed characters sideways
-- **Fixed:** - Characters caught on the seams between tiles or lifts
-- **Fixed:** - Jumps cut short, and false landings, on walls made of tiles
-- **Fixed:** - A character enabled in mid-air could jump once
-- **Fixed:** - Set max jumps only took effect after landing
-- **Fixed:** - Characters frozen in the air slowly sank
-- **Fixed:** - Renaming the Physics behavior stopped the addon from working
+#### What's New in 2.0.1.0
+- **Fixed:** - FloorNormalAngle now gives the real angle of solid slopes
 
 <sub>[View full changelog](#changelog)</sub>
 
@@ -178,6 +152,9 @@ npm run dev
 
 ---
 ## Changelog
+
+**2.0.1.0**
+- **Fixed:** - FloorNormalAngle now gives the real angle of solid slopes
 
 **2.0.0.0**
 - **Added:** - Default controls: arrow keys work without events, like Platform

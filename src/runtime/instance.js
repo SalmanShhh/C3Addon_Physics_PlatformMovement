@@ -455,7 +455,8 @@ export default function (parentClass) {
       // to get the outward normal. Only updated when raw contacts exist — during
       // grace-window frames the last valid normal is preserved so callers always
       // receive a meaningful direction even for 1-2 frames of contact jitter.
-      if (this._floorContactCount > 0) {
+      // A character that just jumped keeps the normal of the floor it left.
+      if (this._floorContactCount > 0 && !this._launched) {
         const nx = -floorSumX;
         const ny = -floorSumY;
         const len = Math.sqrt(nx * nx + ny * ny);
@@ -486,15 +487,25 @@ export default function (parentClass) {
       // ── SOLID SLOPES ────────────────────────────────────────────────────
       // The gravity Physics and this behavior add in one tick.
       const gravityStep = getStepGravity(this) + this._gravity * dt;
+      const isBlocked = this._onWallLeft || this._onWallRight || this._onCeiling;
       let slopeVx = null;
       if (this._slideOnSlopes || onJumpThru || this._launched) {
         if (this._slopeFloor.pushX) slopeVx = this.vectorX;
+        if (this._onFloor && !onJumpThru && !isBlocked) this._slopeFloor.measure(gravityStep);
         this._slopeFloor.reset();
       } else {
-        const isBlocked = this._onWallLeft || this._onWallRight || this._onCeiling;
         // Where a slope meets a wall, the foot on the slope looks like part of the wall.
         if (isBlocked && !this._onFloor && this._slopeFloor.isCarrying(gravityStep)) this._onFloor = true;
         slopeVx = this._slopeFloor.update(this._onFloor, isBlocked, gravityStep);
+      }
+
+      // The measured slope is exact. The normal from the contacts above only
+      // points at the corner a box stands on, so it is just the fallback.
+      const floorSlope = this._slopeFloor.floorSlope;
+      if (this._onFloor && !onJumpThru && floorSlope !== null) {
+        const length = Math.hypot(floorSlope, 1);
+        this._floorNormalX = floorSlope / length;
+        this._floorNormalY = -1 / length;
       }
 
       // ── CONTACT ANTI-JITTER ──────────────────────────────────────────────────
@@ -510,6 +521,7 @@ export default function (parentClass) {
       } else {
         this._floorMissTime += graceDt;
         if (this._floorMissTime <= this._contactGrace) this._onFloor = true;
+        else this._slopeFloor.floorSlope = null;
       }
 
       if (this._onWallLeft) {
@@ -1036,6 +1048,7 @@ export default function (parentClass) {
         this._wallJumpOverspeed = false;
         this._launched = false;
         this._slopeFloor.reset();
+        this._slopeFloor.floorSlope = null;
         this._jumpThru?.reset();
         this._movingFloor?.reset();
       }
@@ -1382,6 +1395,7 @@ export default function (parentClass) {
       this._defaultControls = o.defaultControls ?? this._defaultControls;
       this._slideOnSlopes = o.slideOnSlopes ?? this._slideOnSlopes;
       this._slopeFloor.reset();
+      this._slopeFloor.floorSlope = null;
       this._floorJumpPending = o.floorJumpPending ?? false;
       this._jumpThru.fromJson(o.jumpThru);
       this._movingFloor.reset();

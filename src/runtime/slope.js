@@ -17,6 +17,7 @@ const MAX_GAP = 0.05;
 export class SlopeFloor {
   constructor(beh) {
     this._beh = beh;
+    this.floorSlope = null;  // like slope, but also known while sliding; null until measured
     this.reset();
   }
 
@@ -67,6 +68,26 @@ export class SlopeFloor {
   }
 
   /**
+   * The slope of the floor, from how it pushed the character in the last
+   * Physics step. Null if it did not push enough to tell.
+   */
+  measure(gravityStep) {
+    const phys = this._beh._phys;
+    if (this._beforeX === null || gravityStep <= 0 || phys.friction > 0) {
+      this.floorSlope = null;
+      return null;
+    }
+    const x = phys.getVelocityX() - this._beforeX;
+    const y = phys.getVelocityY() - this._beforeY - getStepGravity(this._beh);
+    const length = Math.hypot(x, y);
+    if (length <= gravityStep * 0.2) return null;
+    if (-y / length < MIN_NORMAL_UP) return 0;
+    const slope = x / -y;
+    this.floorSlope = Math.abs(slope) < MIN_SLOPE ? 0 : slope;
+    return this.floorSlope;
+  }
+
+  /**
    * After Physics stepped: find the slope of the floor.
    * @param {boolean} onFloor - touching a Physics floor
    * @param {boolean} isBlocked - also touching a wall or ceiling, which push too
@@ -82,6 +103,7 @@ export class SlopeFloor {
     // With friction the floor holds the character by itself.
     if (this._beforeX === null || gravityStep <= 0 || phys.friction > 0) {
       this.slope = 0;
+      this.floorSlope = null;
       return null;
     }
     if (!onFloor) {
@@ -106,13 +128,7 @@ export class SlopeFloor {
       return null;
     }
 
-    const x = phys.getVelocityX() - this._beforeX;
-    const y = phys.getVelocityY() - this._beforeY - getStepGravity(this._beh);
-    const length = Math.hypot(x, y);
-    if (length > gravityStep * 0.2) {
-      const slope = -y / length >= MIN_NORMAL_UP ? x / -y : 0;
-      this.slope = Math.abs(slope) < MIN_SLOPE ? 0 : slope;
-    }
+    this.slope = this.measure(gravityStep) ?? this.slope;
     return this.slope !== 0 || wasSlope ? this._beforeX + pushX : null;
   }
 
